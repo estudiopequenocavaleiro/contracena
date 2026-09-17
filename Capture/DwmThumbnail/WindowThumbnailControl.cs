@@ -133,6 +133,12 @@ public class WindowThumbnailControl : FrameworkElement
         _thumbnail = null;
     }
 
+    public void UnregisterThumbnail()
+    {
+        DisposeThumbnail();
+    }
+
+
     public void Show()
     {
         _thumbnail?.SetVisible(true);
@@ -151,3 +157,4 @@ public class WindowThumbnailControl : FrameworkElement
             Dispatcher.BeginInvoke(() => Visibility = Visibility.Hidden);
     }
 }
+

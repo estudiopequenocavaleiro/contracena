@@ -146,8 +146,8 @@ public class OutputManager
 
         if (PresentationRenderer.Instance.State == PresentationState.Hidden)
         {
+            RemoveAllThumbnailControls();
             _isUsingDwmLive = false;
-            _presentationWindow.HideAllThumbnails();
             _presentationWindow.SetBlackout(true);
             _presentationWindow.SetFrame(null);
             _presentationWindow.SetAnnotationOverlayVisible(false);
@@ -158,6 +158,11 @@ public class OutputManager
 
         if (ShouldUseDwmLive())
         {
+            if (!_isUsingDwmLive || _thumbnailMap.Count == 0)
+            {
+                RebuildThumbnailControls();
+            }
+
             _isUsingDwmLive = true;
             _presentationWindow.SetFrame(null);
             _presentationWindow.SetAnnotationOverlayVisible(false);
@@ -166,8 +171,8 @@ public class OutputManager
             return;
         }
 
+        RemoveAllThumbnailControls();
         _isUsingDwmLive = false;
-        _presentationWindow.HideAllThumbnails();
         _presentationWindow.SetAnnotationOverlayVisible(false);
 
         var frame = PresentationRenderer.Instance.State == PresentationState.Frozen
@@ -215,11 +220,6 @@ public class OutputManager
         UnbindFromCurrentScene();
         _currentScene = activeScene;
         SubscribeToScene(activeScene);
-
-        foreach (var source in activeScene.Sources)
-        {
-            AddThumbnailForSource(source);
-        }
     }
 
     private void UnbindFromCurrentScene()
@@ -230,11 +230,7 @@ public class OutputManager
             _currentScene = null;
         }
 
-        foreach (var control in _thumbnailMap.Values.ToList())
-        {
-            _presentationWindow?.RemoveThumbnail(control);
-        }
-        _thumbnailMap.Clear();
+        RemoveAllThumbnailControls();
     }
 
     private void SubscribeToScene(Scene scene)
@@ -273,7 +269,10 @@ public class OutputManager
             foreach (SourceBase source in e.NewItems)
             {
                 source.PropertyChanged += OnSourcePropertyChanged;
-                AddThumbnailForSource(source);
+                if (_isUsingDwmLive)
+                {
+                    AddThumbnailForSource(source);
+                }
             }
         }
 
@@ -299,6 +298,28 @@ public class OutputManager
             UpdateThumbnail(source);
             UpdateVisualOutput();
         }
+    }
+
+
+    private void RebuildThumbnailControls()
+    {
+        RemoveAllThumbnailControls();
+        if (_currentScene == null) return;
+
+        foreach (var source in _currentScene.Sources)
+        {
+            AddThumbnailForSource(source);
+        }
+    }
+
+    private void RemoveAllThumbnailControls()
+    {
+        foreach (var control in _thumbnailMap.Values.ToList())
+        {
+            _presentationWindow?.RemoveThumbnail(control);
+        }
+
+        _thumbnailMap.Clear();
     }
 
     private void AddThumbnailForSource(SourceBase source)

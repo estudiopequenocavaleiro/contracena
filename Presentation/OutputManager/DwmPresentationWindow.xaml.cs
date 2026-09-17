@@ -94,6 +94,8 @@ public partial class DwmPresentationWindow : Window
 
     public void RemoveThumbnail(WindowThumbnailControl control)
     {
+        control.Hide();
+        control.UnregisterThumbnail();
         ThumbnailLayer.Children.Remove(control);
     }
 
