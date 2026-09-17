@@ -20,12 +20,10 @@ public class OutputManager
     public static OutputManager Instance => _instance ??= new OutputManager();
 
     private DwmPresentationWindow? _presentationWindow;
-    private ThumbnailHostWindow? _thumbnailHost;
     private readonly Dictionary<SourceBase, WindowThumbnailControl> _thumbnailMap = new();
     private Scene? _currentScene;
     private System.Windows.Media.Imaging.BitmapSource? _lastFrame;
     private bool _isUsingDwmLive;
-    private bool _syncingBounds;
 
     public Window? PresentationWindow => _presentationWindow;
     public bool IsFullscreen { get; private set; }
@@ -74,19 +72,6 @@ public class OutputManager
             int width = fullscreen ? (int)workArea.Width : 1280;
             int height = fullscreen ? (int)workArea.Height : 720;
 
-            _thumbnailHost = new ThumbnailHostWindow();
-            _thumbnailHost.Create(x, y, width, height, fullscreen);
-            if (_thumbnailHost.Window != null)
-            {
-                _thumbnailHost.Window.Topmost = fullscreen;
-                _thumbnailHost.Window.LocationChanged += (s, e) => SyncOverlayBounds();
-                _thumbnailHost.Window.SizeChanged += (s, e) =>
-                {
-                    SyncOverlayBounds();
-                    UpdateAllThumbnails();
-                };
-            }
-
             _presentationWindow = new DwmPresentationWindow
             {
                 WindowStyle = WindowStyle.None,
@@ -95,23 +80,15 @@ public class OutputManager
                 Width = width,
                 Height = height,
                 Topmost = fullscreen,
-                ShowActivated = false,
+                ShowActivated = true,
                 Focusable = true
             };
-
-            _presentationWindow.LocationChanged += (s, e) => SyncHostBounds();
-            _presentationWindow.SizeChanged += (s, e) =>
-            {
-                SyncHostBounds();
-                UpdateAllThumbnails();
-            };
+            _presentationWindow.SizeChanged += (s, e) => UpdateAllThumbnails();
 
             _presentationWindow.Closed += (s, e) =>
             {
                 UnbindFromCurrentScene();
                 _presentationWindow = null;
-                _thumbnailHost?.Destroy();
-                _thumbnailHost = null;
                 _isUsingDwmLive = false;
                 PresentationWindowClosed?.Invoke(this, EventArgs.Empty);
                 LoggingService.Log("Presentation window closed");
@@ -135,8 +112,6 @@ public class OutputManager
         {
             LoggingService.LogError("Failed to open presentation window", ex);
             _presentationWindow = null;
-            _thumbnailHost?.Destroy();
-            _thumbnailHost = null;
             throw;
         }
     }
@@ -147,8 +122,6 @@ public class OutputManager
         {
             _presentationWindow.Close();
             _presentationWindow = null;
-            _thumbnailHost?.Destroy();
-            _thumbnailHost = null;
             _isUsingDwmLive = false;
             LoggingService.Log("Presentation window closed by user");
         }
@@ -167,7 +140,7 @@ public class OutputManager
         if (PresentationRenderer.Instance.State == PresentationState.Hidden)
         {
             _isUsingDwmLive = false;
-            _thumbnailHost?.HideAll();
+            _presentationWindow.HideAllThumbnails();
             _presentationWindow.SetBlackout(true);
             _presentationWindow.SetFrame(null);
             _presentationWindow.SetAnnotationOverlayVisible(false);
@@ -181,13 +154,13 @@ public class OutputManager
             _isUsingDwmLive = true;
             _presentationWindow.SetFrame(null);
             _presentationWindow.SetAnnotationOverlayVisible(true);
-            _thumbnailHost?.ShowAll();
+            _presentationWindow.ShowAllThumbnails();
             UpdateAllThumbnails();
             return;
         }
 
         _isUsingDwmLive = false;
-        _thumbnailHost?.HideAll();
+        _presentationWindow.HideAllThumbnails();
         _presentationWindow.SetAnnotationOverlayVisible(false);
 
         var frame = PresentationRenderer.Instance.State == PresentationState.Frozen
@@ -199,7 +172,7 @@ public class OutputManager
 
     private bool ShouldUseDwmLive()
     {
-        if (_presentationWindow == null || _thumbnailHost == null) return false;
+        if (_presentationWindow == null) return false;
         if (PresentationRenderer.Instance.State != PresentationState.Live) return false;
         if (SpotlightState.IsEnabled) return false;
 
@@ -213,7 +186,7 @@ public class OutputManager
 
     private void BindToActiveScene()
     {
-        if (_presentationWindow == null || _thumbnailHost == null) return;
+        if (_presentationWindow == null) return;
 
         var activeScene = SceneManager.Instance.ActiveScene;
         if (activeScene == null)
@@ -244,7 +217,7 @@ public class OutputManager
 
         foreach (var control in _thumbnailMap.Values.ToList())
         {
-            _thumbnailHost?.RemoveThumbnail(control);
+            _presentationWindow?.RemoveThumbnail(control);
         }
         _thumbnailMap.Clear();
     }
@@ -315,10 +288,10 @@ public class OutputManager
 
     private void AddThumbnailForSource(SourceBase source)
     {
-        if (_thumbnailHost == null) return;
+        if (_presentationWindow == null) return;
         if (source is not WindowSource windowSource || windowSource.WindowHandle == IntPtr.Zero) return;
 
-        var control = _thumbnailHost.AddThumbnail(windowSource.WindowHandle);
+        var control = _presentationWindow.AddThumbnail(windowSource.WindowHandle);
         if (control == null) return;
 
         _thumbnailMap[source] = control;
@@ -328,7 +301,7 @@ public class OutputManager
     private void RemoveThumbnailForSource(SourceBase source)
     {
         if (!_thumbnailMap.TryGetValue(source, out var control)) return;
-        _thumbnailHost?.RemoveThumbnail(control);
+        _presentationWindow?.RemoveThumbnail(control);
         _thumbnailMap.Remove(source);
     }
 
@@ -343,10 +316,10 @@ public class OutputManager
     private void UpdateThumbnail(SourceBase source)
     {
         if (!_thumbnailMap.TryGetValue(source, out var control)) return;
-        if (_thumbnailHost?.Window == null) return;
+        if (_presentationWindow == null) return;
 
-        var winW = _thumbnailHost.Window.ActualWidth;
-        var winH = _thumbnailHost.Window.ActualHeight;
+        var winW = _presentationWindow.ActualWidth;
+        var winH = _presentationWindow.ActualHeight;
         if (winW <= 0 || winH <= 0) return;
 
         const double canvasW = 1920.0;
@@ -362,7 +335,7 @@ public class OutputManager
             fitted.Width * scale,
             fitted.Height * scale);
 
-        _thumbnailHost.UpdateThumbnail(control, dest);
+        _presentationWindow.UpdateThumbnail(control, dest);
         if (source.IsVisible && ShouldUseDwmLive())
             control.Show();
         else
@@ -395,42 +368,6 @@ public class OutputManager
             width,
             height);
     }
-
-    private void SyncHostBounds()
-    {
-        if (_syncingBounds || _presentationWindow == null || _thumbnailHost == null) return;
-        try
-        {
-            _syncingBounds = true;
-            _thumbnailHost.Resize(
-                (int)_presentationWindow.Left,
-                (int)_presentationWindow.Top,
-                (int)_presentationWindow.Width,
-                (int)_presentationWindow.Height);
-        }
-        finally
-        {
-            _syncingBounds = false;
-        }
-    }
-
-    private void SyncOverlayBounds()
-    {
-        if (_syncingBounds || _presentationWindow == null || _thumbnailHost?.Window == null) return;
-        try
-        {
-            _syncingBounds = true;
-            _presentationWindow.Left = _thumbnailHost.Window.Left;
-            _presentationWindow.Top = _thumbnailHost.Window.Top;
-            _presentationWindow.Width = _thumbnailHost.Window.Width;
-            _presentationWindow.Height = _thumbnailHost.Window.Height;
-        }
-        finally
-        {
-            _syncingBounds = false;
-        }
-    }
-
     private static void KeepControlWindowInFront()
     {
         var mainWindow = Application.Current?.MainWindow;
@@ -456,3 +393,4 @@ public class OutputManager
         }
     }
 }
+

@@ -1,17 +1,15 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
+using PresentationApp.Capture.DwmThumbnail;
 using PresentationApp.Services;
 using PresentationApp.Infrastructure.Logging;
 
 namespace PresentationApp.Presentation;
 
 /// <summary>
-/// Presentation window that uses DWM Thumbnail API for high-performance
-/// window mirroring (no bitmap capture).
-///
-/// Replaces the legacy WPF Window with ImageBrush.Background that captured
-/// 30fps bitmaps via PrintWindow. Now the Windows compositor mirrors source
-/// windows at native refresh rate with negligible CPU usage.
+/// Presentation window that hosts the live DWM thumbnails, blackout layer,
+/// bitmap fallback and annotations in a single capturable HWND.
 /// </summary>
 public partial class DwmPresentationWindow : Window
 {
@@ -21,7 +19,6 @@ public partial class DwmPresentationWindow : Window
     {
         InitializeComponent();
 
-        // Trace lifecycle
         Loaded += (s, e) =>
         {
             LoggingService.Log($"DwmPresentationWindow.Loaded: ActualWidth={ActualWidth}, ActualHeight={ActualHeight}, AnnotationLayer.ActualWidth={AnnotationLayer.ActualWidth}, AnnotationLayer.ActualHeight={AnnotationLayer.ActualHeight}");
@@ -43,14 +40,12 @@ public partial class DwmPresentationWindow : Window
         AnnotationLayer.Visibility = Visibility.Collapsed;
         AnnotationManager.Instance.AnnotationsChanged += (s, e) => RefreshAnnotations();
 
-        // Keyboard handler to close with ESC when the output window has focus.
         PreviewKeyDown += (s, e) =>
         {
             if (e.Key == Key.Escape)
             {
-                LoggingService.Log("DwmPresentationWindow: ESC pressed, closing both windows");
-                // Close the whole presentation (the OutputManager handles closing both)
-                PresentationApp.Presentation.OutputManager.Instance.ClosePresentationWindow();
+                LoggingService.Log("DwmPresentationWindow: ESC pressed, closing presentation");
+                OutputManager.Instance.ClosePresentationWindow();
                 e.Handled = true;
             }
         };
@@ -77,6 +72,45 @@ public partial class DwmPresentationWindow : Window
                 }
             }
         };
+    }
+
+    public WindowThumbnailControl? AddThumbnail(IntPtr sourceHwnd)
+    {
+        if (sourceHwnd == IntPtr.Zero) return null;
+
+        var control = new WindowThumbnailControl { SourceHwnd = sourceHwnd };
+        ThumbnailLayer.Children.Add(control);
+        return control;
+    }
+
+    public void UpdateThumbnail(WindowThumbnailControl control, Rect destinationRect)
+    {
+        Canvas.SetLeft(control, destinationRect.Left);
+        Canvas.SetTop(control, destinationRect.Top);
+        control.Width = destinationRect.Width;
+        control.Height = destinationRect.Height;
+        control.UpdateDestinationFromLayout();
+    }
+
+    public void RemoveThumbnail(WindowThumbnailControl control)
+    {
+        ThumbnailLayer.Children.Remove(control);
+    }
+
+    public void ShowAllThumbnails()
+    {
+        foreach (var child in ThumbnailLayer.Children)
+        {
+            if (child is WindowThumbnailControl thumb) thumb.Show();
+        }
+    }
+
+    public void HideAllThumbnails()
+    {
+        foreach (var child in ThumbnailLayer.Children)
+        {
+            if (child is WindowThumbnailControl thumb) thumb.Hide();
+        }
     }
 
     /// <summary>
