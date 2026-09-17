@@ -7,6 +7,7 @@
         xmlns:models="clr-namespace:PresentationApp.Models"
         xmlns:iconPacks="clr-namespace:MahApps.Metro.IconPacks;assembly=MahApps.Metro.IconPacks.Lucide"
         Title="Contracena"
+        Icon="pack://application:,,,/Assets/HandLogo.ico"
         Height="700" Width="1100"
         MinHeight="500" MinWidth="800"
         WindowStartupLocation="CenterScreen"
@@ -51,16 +52,16 @@
                 <!-- Logo + title block -->
                 <StackPanel Grid.Column="0" Orientation="Vertical">
                     <StackPanel Orientation="Horizontal">
-                        <iconPacks:PackIconLucide Kind="Hexagon"
-                                                   Width="20" Height="20"
-                                                   Foreground="{StaticResource AccentPrimaryBrush}"
-                                                   VerticalAlignment="Center"
-                                                   Margin="0,0,8,0"/>
+                        <Image Source="pack://application:,,,/Assets/HandLogo.png"
+                               Width="24" Height="24"
+                               Stretch="Uniform"
+                               VerticalAlignment="Center"
+                               Margin="0,0,8,0"/>
                         <TextBlock Text="Contracena" Style="{StaticResource TitleStyle}"/>
                     </StackPanel>
                     <TextBlock Text="Um controle preciso para guiar o olhar da sua apresentação."
                                Style="{StaticResource SubtitleStyle}"
-                               Margin="28,2,0,0"/>
+                               Margin="32,2,0,0"/>
                 </StackPanel>
 
                 <!-- Status pills — show all four, current state gets a colored border -->
@@ -692,3 +693,4 @@
         </Border>
     </Grid>
 </Window>
+

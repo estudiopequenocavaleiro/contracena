@@ -36,7 +36,9 @@ vpk pack `
     --packAuthors "Endry" `
     --packVersion $Version `
     --packDir $publishDir `
+    --icon (Join-Path $root "Assets\HandLogo.ico") `
     --mainExe "Contracena.exe" `
     --outputDir $releaseDir
 
 Write-Host "Release gerada em: $releaseDir"
+

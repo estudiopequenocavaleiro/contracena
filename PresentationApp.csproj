@@ -9,6 +9,7 @@
     <Version>0.1.0</Version>
     <Product>Contracena</Product>
     <Authors>Endry</Authors>
+    <ApplicationIcon>Assets\HandLogo.ico</ApplicationIcon>
     <StartupObject>PresentationApp.App</StartupObject>
     <UseWPF>true</UseWPF>
     <UseAppHost>false</UseAppHost>
@@ -17,6 +18,12 @@
   <ItemGroup>
     <ApplicationDefinition Remove="App.xaml" />
     <Page Include="App.xaml" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Remove="Assets\HandLogo.ico" />
+    <None Remove="Assets\HandLogo.png" />
+    <Resource Include="Assets\HandLogo.ico" />
+    <Resource Include="Assets\HandLogo.png" />
   </ItemGroup>
 
   <ItemGroup>
@@ -29,3 +36,4 @@
     <PackageReference Include="Velopack" Version="1.2.0" />
   </ItemGroup>
 </Project>
+
