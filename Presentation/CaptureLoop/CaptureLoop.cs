@@ -105,15 +105,6 @@ public class CaptureLoop
                 {
                     try
                     {
-                        bool isDwmWindowPreview = OutputManager.Instance.IsUsingDwmLive
-                            && source is WindowSource
-                            && source.CurrentFrame != null
-                            && !IsMostlyBlackFrame(source.CurrentFrame);
-
-                        if (isDwmWindowPreview)
-                        {
-                            continue;
-                        }
 
                         var capturedFrame = await source.CaptureAsync().ConfigureAwait(false);
                         if (source is WindowSource
@@ -358,3 +349,4 @@ public class CaptureLoop
         }
     }
 }
+

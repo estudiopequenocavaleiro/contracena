@@ -36,6 +36,8 @@ public class OutputManager
         PresentationRenderer.Instance.StateChanged += OnRendererStateChanged;
         SpotlightState.IsEnabledChanged += OnSpotlightChanged;
         SpotlightState.Changed += OnSpotlightChanged;
+        AnnotationState.IsEnabledChanged += OnVisualToolsChanged;
+        AnnotationManager.Instance.AnnotationsChanged += (s, e) => OnVisualToolsChanged();
         SceneManager.Instance.ActiveSceneChanged += (s, e) =>
         {
             BindToActiveScene();
@@ -51,6 +53,11 @@ public class OutputManager
     private void OnSpotlightChanged()
     {
         _presentationWindow?.ApplySpotlightZoom(SpotlightState.ZoomLevel, SpotlightState.PanX, SpotlightState.PanY);
+        UpdateVisualOutput();
+    }
+
+    private void OnVisualToolsChanged()
+    {
         UpdateVisualOutput();
     }
 
@@ -153,7 +160,7 @@ public class OutputManager
         {
             _isUsingDwmLive = true;
             _presentationWindow.SetFrame(null);
-            _presentationWindow.SetAnnotationOverlayVisible(true);
+            _presentationWindow.SetAnnotationOverlayVisible(false);
             _presentationWindow.ShowAllThumbnails();
             UpdateAllThumbnails();
             return;
@@ -176,12 +183,20 @@ public class OutputManager
         if (PresentationRenderer.Instance.State != PresentationState.Live) return false;
         if (SpotlightState.IsEnabled) return false;
 
+        if (HasActiveVisualOverlay()) return false;
         var scene = SceneManager.Instance.ActiveScene;
         if (scene == null) return false;
 
         var visibleSources = scene.Sources.Where(s => s.IsVisible).ToList();
         return visibleSources.Count > 0
             && visibleSources.All(s => s is WindowSource ws && ws.WindowHandle != IntPtr.Zero);
+    }
+
+    private static bool HasActiveVisualOverlay()
+    {
+        return AnnotationState.IsEnabled
+            || AnnotationManager.Instance.CurrentAnnotation != null
+            || AnnotationManager.Instance.Annotations.Count > 0;
     }
 
     private void BindToActiveScene()

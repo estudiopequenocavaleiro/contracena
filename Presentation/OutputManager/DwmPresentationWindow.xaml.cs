@@ -99,6 +99,7 @@ public partial class DwmPresentationWindow : Window
 
     public void ShowAllThumbnails()
     {
+        ThumbnailLayer.Visibility = Visibility.Visible;
         foreach (var child in ThumbnailLayer.Children)
         {
             if (child is WindowThumbnailControl thumb) thumb.Show();
@@ -111,6 +112,8 @@ public partial class DwmPresentationWindow : Window
         {
             if (child is WindowThumbnailControl thumb) thumb.Hide();
         }
+
+        ThumbnailLayer.Visibility = Visibility.Collapsed;
     }
 
     /// <summary>
@@ -185,3 +188,4 @@ public partial class DwmPresentationWindow : Window
         base.OnClosed(e);
     }
 }
+
