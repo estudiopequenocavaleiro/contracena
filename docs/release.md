@@ -9,10 +9,10 @@
 ## Primeira configuracao
 
 1. Crie um repositorio privado no GitHub.
-2. Atualize `Services/UpdateService.cs` com a URL real do repositorio:
+2. Confirme se `Services/UpdateService.cs` aponta para o repositorio correto:
 
    ```csharp
-   private const string GitHubRepositoryUrl = "https://github.com/seu-usuario/contracena";
+   private const string GitHubRepositoryUrl = "https://github.com/estudiopequenocavaleiro/contracena";
    ```
 
 3. Instale o CLI do Velopack:

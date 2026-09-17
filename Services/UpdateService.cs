@@ -6,8 +6,7 @@ namespace PresentationApp.Services;
 
 public static class UpdateService
 {
-    // Replace this after creating the private GitHub repository.
-    private const string GitHubRepositoryUrl = "";
+    private const string GitHubRepositoryUrl = "https://github.com/estudiopequenocavaleiro/contracena";
 
     public static async Task CheckForUpdatesOnStartupAsync()
     {
