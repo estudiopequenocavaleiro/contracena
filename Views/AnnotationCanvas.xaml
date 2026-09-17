@@ -1,0 +1,31 @@
+<UserControl x:Class="PresentationApp.Views.AnnotationCanvas"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             mc:Ignorable="d"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             ClipToBounds="False"
+             Background="Transparent"
+             IsHitTestVisible="True">
+    <!--
+        Viewbox Stretch=Uniform garante que o InkCanvas sempre renderize em 1920x1080
+        sem distorcao. O Viewbox calcula o fator de escala para caber no espaco disponivel
+        preservando a proporcao 16:9. Como o InkCanvas interno tem Width=1920 Height=1080,
+        as coordenadas capturadas via e.GetPosition(InkCanvas) ja estao no espaco correto
+        e coincidem 1:1 com o frame de transmissao.
+    -->
+    <Viewbox x:Name="InkViewbox"
+             Stretch="Uniform"
+             StretchDirection="Both"
+             ClipToBounds="False">
+        <Canvas x:Name="InkCanvas"
+                Width="1920"
+                Height="1080"
+                Background="#01FFFFFF"
+                ClipToBounds="False"
+                IsHitTestVisible="True"
+                MouseLeftButtonDown="OnMouseLeftButtonDown"
+                MouseMove="OnMouseMove"
+                MouseLeftButtonUp="OnMouseLeftButtonUp"/>
+    </Viewbox>
+</UserControl>

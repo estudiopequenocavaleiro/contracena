@@ -1,0 +1,10 @@
+bin/
+obj/
+Releases/
+publish/
+*.user
+*.suo
+*.pdb
+.vs/
+TestResults/
+*.log

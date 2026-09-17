@@ -1,0 +1,694 @@
+<Window x:Class="PresentationApp.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:PresentationApp.ViewModels"
+        xmlns:pres="clr-namespace:PresentationApp.Presentation"
+        xmlns:local="clr-namespace:PresentationApp.Views"
+        xmlns:models="clr-namespace:PresentationApp.Models"
+        xmlns:iconPacks="clr-namespace:MahApps.Metro.IconPacks;assembly=MahApps.Metro.IconPacks.Lucide"
+        Title="Contracena"
+        Height="700" Width="1100"
+        MinHeight="500" MinWidth="800"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgBaseBrush}"
+        FontFamily="{StaticResource FontBody}"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType"
+        UseLayoutRounding="True">
+
+    <Window.DataContext>
+        <vm:MainViewModel/>
+    </Window.DataContext>
+
+    <Window.InputBindings>
+        <KeyBinding Key="D1" Modifiers="Control" Command="{Binding SelectSceneByIndexCommand}" CommandParameter="0"/>
+        <KeyBinding Key="D2" Modifiers="Control" Command="{Binding SelectSceneByIndexCommand}" CommandParameter="1"/>
+        <KeyBinding Key="D3" Modifiers="Control" Command="{Binding SelectSceneByIndexCommand}" CommandParameter="2"/>
+        <KeyBinding Key="D4" Modifiers="Control" Command="{Binding SelectSceneByIndexCommand}" CommandParameter="3"/>
+        <KeyBinding Key="D5" Modifiers="Control" Command="{Binding SelectSceneByIndexCommand}" CommandParameter="4"/>
+        <KeyBinding Key="F8" Command="{Binding ToggleFreezeCommand}"/>
+        <KeyBinding Key="F9" Command="{Binding ToggleSpotlightCommand}"/>
+        <KeyBinding Key="F10" Command="{Binding ToggleAnnotationCommand}"/>
+        <KeyBinding Key="Escape" Command="{Binding CancelToolCommand}"/>
+    </Window.InputBindings>
+
+    <Grid x:Name="RootGrid">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- =============== HEADER =============== -->
+        <Border Grid.Row="0" Background="{StaticResource SurfaceBrush}" Padding="20,16">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Logo + title block -->
+                <StackPanel Grid.Column="0" Orientation="Vertical">
+                    <StackPanel Orientation="Horizontal">
+                        <iconPacks:PackIconLucide Kind="Hexagon"
+                                                   Width="20" Height="20"
+                                                   Foreground="{StaticResource AccentPrimaryBrush}"
+                                                   VerticalAlignment="Center"
+                                                   Margin="0,0,8,0"/>
+                        <TextBlock Text="Contracena" Style="{StaticResource TitleStyle}"/>
+                    </StackPanel>
+                    <TextBlock Text="Um controle preciso para guiar o olhar da sua apresentação."
+                               Style="{StaticResource SubtitleStyle}"
+                               Margin="28,2,0,0"/>
+                </StackPanel>
+
+                <!-- Status pills — show all four, current state gets a colored border -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,20,0">
+                    <Border Style="{StaticResource StatusPillBorderStyle}"
+                            Margin="0,0,8,0"
+                            BorderBrush="{Binding IsLiveActive, Converter={StaticResource StatusBorderBrushConverter}, ConverterParameter=#34D399}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Ellipse Width="9" Height="9" Fill="{StaticResource SuccessBrush}"
+                                     VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock Text="Ao vivo"
+                                       Foreground="{Binding IsLiveActive, Converter={StaticResource StatusTextBrushConverter}}"
+                                       FontSize="14" FontWeight="SemiBold"
+                                       VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource StatusPillBorderStyle}"
+                            Margin="0,0,8,0"
+                            BorderBrush="{Binding IsFrozenActive, Converter={StaticResource StatusBorderBrushConverter}, ConverterParameter=#60A5FA}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Ellipse Width="9" Height="9" Fill="{StaticResource InfoBrush}"
+                                     VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock Text="Congelada"
+                                       Foreground="{Binding IsFrozenActive, Converter={StaticResource StatusTextBrushConverter}}"
+                                       FontSize="14" FontWeight="SemiBold"
+                                       VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource StatusPillBorderStyle}"
+                            Margin="0,0,8,0"
+                            BorderBrush="{Binding IsHiddenActive, Converter={StaticResource StatusBorderBrushConverter}, ConverterParameter=#F87171}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Ellipse Width="9" Height="9" Fill="{StaticResource DangerBrush}"
+                                     VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock Text="Oculta"
+                                       Foreground="{Binding IsHiddenActive, Converter={StaticResource StatusTextBrushConverter}}"
+                                       FontSize="14" FontWeight="SemiBold"
+                                       VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource StatusPillBorderStyle}"
+                            BorderBrush="{Binding IsIdleActive, Converter={StaticResource StatusBorderBrushConverter}, ConverterParameter=#9BA0A8}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Ellipse Width="9" Height="9" Fill="{StaticResource TextTertiaryBrush}"
+                                     VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock Text="Nao iniciada"
+                                       Foreground="{Binding IsIdleActive, Converter={StaticResource StatusTextBrushConverter}}"
+                                       FontSize="14" FontWeight="SemiBold"
+                                       VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Open presentation button -->
+                <Button Grid.Column="2"
+                        Style="{StaticResource PrimaryButtonStyle}"
+                        Command="{Binding OpenPresentationWindowCommand}">
+                    <StackPanel Orientation="Horizontal">
+                        <iconPacks:PackIconLucide Kind="Play" Width="16" Height="16"
+                                                   Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="Iniciar transmissao" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- =============== MAIN CONTENT =============== -->
+        <Grid Grid.Row="1" Margin="20">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="280"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="280"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- ============== LEFT PANEL - CENAS ============== -->
+            <Border Grid.Column="0" Style="{StaticResource CardStyle}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Text="CENAS" Style="{StaticResource HeadingStyle}"/>
+
+                    <ListBox x:Name="ScenesListBox"
+                             Grid.Row="1"
+                             ItemsSource="{Binding Scenes}"
+                             SelectedItem="{Binding SelectedScene}"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             AllowDrop="True"
+                             PreviewMouseLeftButtonDown="ScenesListBox_PreviewMouseLeftButtonDown"
+                             PreviewMouseMove="ScenesListBox_PreviewMouseMove"
+                             DragOver="ScenesListBox_DragOver"
+                             Drop="ScenesListBox_Drop"
+                             GiveFeedback="ScenesListBox_GiveFeedback"
+                             ItemContainerStyle="{StaticResource SceneListBoxItemStyle}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0"
+                                            Width="32" Height="32"
+                                            Background="{Binding AccentBrush}"
+                                            CornerRadius="8"
+                                            Margin="0,0,10,0">
+                                        <iconPacks:PackIconLucide Kind="{Binding IconKind}"
+                                                                   Width="16" Height="16"
+                                                                   Foreground="White"
+                                                                   HorizontalAlignment="Center"
+                                                                   VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Name}"
+                                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                                   FontSize="13" FontWeight="Medium"/>
+                                        <TextBlock Text="{Binding Sources.Count, StringFormat='{}{0} fontes'}"
+                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                   FontSize="11" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="2"
+                                            Width="30" Height="32"
+                                            Padding="0"
+                                            Background="Transparent"
+                                            BorderThickness="0"
+                                            Cursor="Hand"
+                                            ToolTip="Configurar cena"
+                                            Command="{Binding DataContext.EditSceneCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                            CommandParameter="{Binding}">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border Background="{TemplateBinding Background}"
+                                                        CornerRadius="8">
+                                                    <ContentPresenter HorizontalAlignment="Center"
+                                                                      VerticalAlignment="Center"/>
+                                                </Border>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                        <iconPacks:PackIconLucide Kind="EllipsisVertical"
+                                                                   Width="16" Height="16"
+                                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                                   VerticalAlignment="Center"/>
+                                    </Button>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <!-- Scene actions -->
+                    <Grid Grid.Row="2" Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Button Grid.Column="0" Style="{StaticResource SceneActionButtonStyle}"
+                                Command="{Binding AddSceneCommand}" Margin="0,0,4,0">
+                            <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
+                                <iconPacks:PackIconLucide Kind="Plus" Width="16" Height="16"
+                                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                                           HorizontalAlignment="Center"/>
+                                <TextBlock Text="Criar" FontSize="11" Margin="0,4,0,0"
+                                           HorizontalAlignment="Center"
+                                           Foreground="{StaticResource TextSecondaryBrush}"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Grid.Column="1" Style="{StaticResource SceneActionButtonStyle}"
+                                Command="{Binding AddSourceCommand}" Margin="4,0">
+                            <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
+                                <iconPacks:PackIconLucide Kind="Monitor" Width="16" Height="16"
+                                                           Foreground="{StaticResource AccentPrimaryBrush}"
+                                                           HorizontalAlignment="Center"/>
+                                <TextBlock Text="Adicionar" FontSize="11" Margin="0,4,0,0"
+                                           HorizontalAlignment="Center"
+                                           Foreground="{StaticResource TextSecondaryBrush}"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Grid.Column="2" Style="{StaticResource SceneActionButtonStyle}"
+                                Command="{Binding DeleteSceneCommand}" Margin="4,0,0,0">
+                            <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
+                                <iconPacks:PackIconLucide Kind="Trash2" Width="16" Height="16"
+                                                           Foreground="{StaticResource DangerBrush}"
+                                                           HorizontalAlignment="Center"/>
+                                <TextBlock Text="Excluir" FontSize="11" Margin="0,4,0,0"
+                                           HorizontalAlignment="Center"
+                                           Foreground="{StaticResource TextSecondaryBrush}"/>
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- ============== CENTER PANEL - PREVIEW ============== -->
+            <Border Grid.Column="1" Style="{StaticResource CardStyle}" Margin="16,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Text="PREVIEW" Style="{StaticResource HeadingStyle}"/>
+
+                    <Border Grid.Row="1" Background="#0A0B0E" CornerRadius="8" ClipToBounds="True">
+                        <local:PreviewCanvas DataContext="{Binding SelectedScene}" x:Name="PreviewCanvas"/>
+                    </Border>
+
+                    <!-- Selected source properties -->
+                    <Border Grid.Row="2"
+                            Background="{StaticResource SurfaceBrush}"
+                            Padding="12" Margin="0,12,0,0" CornerRadius="8"
+                            BorderBrush="{StaticResource BorderSubtleBrush}"
+                            BorderThickness="1"
+                            Visibility="{Binding SelectedScene.SelectedSource, Converter={StaticResource NullToVisibilityConverter}}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="X:" Style="{StaticResource CaptionStyle}" Margin="0,0,4,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding SelectedScene.SelectedSource.LayoutBounds.X, StringFormat=F0}"
+                                           Width="45" VerticalAlignment="Center" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                <TextBlock Text="Y:" Style="{StaticResource CaptionStyle}" Margin="12,0,4,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding SelectedScene.SelectedSource.LayoutBounds.Y, StringFormat=F0}"
+                                           Width="45" VerticalAlignment="Center" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                <TextBlock Text="L:" Style="{StaticResource CaptionStyle}" Margin="12,0,4,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding SelectedScene.SelectedSource.LayoutBounds.Width, StringFormat=F0}"
+                                           Width="55" VerticalAlignment="Center" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                <TextBlock Text="A:" Style="{StaticResource CaptionStyle}" Margin="12,0,4,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding SelectedScene.SelectedSource.LayoutBounds.Height, StringFormat=F0}"
+                                           Width="55" VerticalAlignment="Center" Foreground="{StaticResource TextPrimaryBrush}"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <Button Content="Reset"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Padding="10,6" Margin="0,0,8,0"
+                                        Click="ResetLayout_Click"/>
+                                <Button Command="{Binding RemoveSourceCommand}"
+                                        ToolTip="Remover fonte selecionada"
+                                        Padding="10,6" Margin="0,0,8,0">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+                                            <Setter Property="Foreground" Value="{StaticResource DangerBrush}"/>
+                                        </Style>
+                                    </Button.Style>
+                                    <StackPanel Orientation="Horizontal">
+                                        <iconPacks:PackIconLucide Kind="Trash2" Width="14" Height="14"
+                                                                   Foreground="{StaticResource DangerBrush}"
+                                                                   VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <TextBlock Text="Remover"/>
+                                    </StackPanel>
+                                </Button>
+                                <ComboBox Style="{StaticResource ModernComboBoxStyle}"
+                                          Width="130"
+                                          SelectedValuePath="Tag"
+                                          SelectedValue="{Binding SelectedScene.Layout}"
+                                          VerticalAlignment="Center">
+                                    <ComboBoxItem Content="Single" Tag="{x:Static models:SceneLayout.Single}"/>
+                                    <ComboBoxItem Content="SideBySide" Tag="{x:Static models:SceneLayout.SideBySide}"/>
+                                    <ComboBoxItem Content="PIP" Tag="{x:Static models:SceneLayout.PIP}"/>
+                                    <ComboBoxItem Content="Grid 2x2" Tag="{x:Static models:SceneLayout.Grid2x2}"/>
+                                    <ComboBoxItem Content="Grid 3x3" Tag="{x:Static models:SceneLayout.Grid3x3}"/>
+                                </ComboBox>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- ============== RIGHT PANEL - FERRAMENTAS ============== -->
+            <Border Grid.Column="2" Style="{StaticResource CardStyle}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Text="FERRAMENTAS" Style="{StaticResource HeadingStyle}"/>
+
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <!-- Freeze -->
+                            <Button Style="{StaticResource ToolButtonStyle}"
+                                    Command="{Binding ToggleFreezeCommand}"
+                                    HorizontalAlignment="Stretch" Margin="0,0,0,8"
+                                    Background="{Binding IsFrozenActive, Converter={StaticResource BoolToActiveBrushConverter}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <iconPacks:PackIconLucide Kind="Snowflake" Width="18" Height="18"
+                                                               Foreground="{StaticResource InfoBrush}"
+                                                               VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                    <TextBlock Text="{Binding FreezeButtonText}" VerticalAlignment="Center"
+                                               Foreground="{Binding IsFrozenActive, Converter={StaticResource BoolToActiveForegroundConverter}}"/>
+                                </StackPanel>
+                            </Button>
+
+                            <!-- Hide -->
+                            <Button Style="{StaticResource ToolButtonStyle}"
+                                    Command="{Binding HidePresentationCommand}"
+                                    HorizontalAlignment="Stretch" Margin="0,0,0,8"
+                                    Background="{Binding IsHiddenActive, Converter={StaticResource BoolToActiveBrushConverter}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <iconPacks:PackIconLucide Kind="EyeOff" Width="18" Height="18"
+                                                               Foreground="{StaticResource DangerBrush}"
+                                                               VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                    <TextBlock Text="{Binding HideButtonText}" VerticalAlignment="Center"
+                                               Foreground="{Binding IsHiddenActive, Converter={StaticResource BoolToActiveForegroundConverter}}"/>
+                                </StackPanel>
+                            </Button>
+
+                            <!-- Spotlight -->
+                            <Button Style="{StaticResource ToolButtonStyle}"
+                                    Command="{Binding ToggleSpotlightCommand}"
+                                    HorizontalAlignment="Stretch" Margin="0,0,0,8"
+                                    Background="{Binding IsSpotlightActive, Converter={StaticResource BoolToActiveBrushConverter}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <iconPacks:PackIconLucide Kind="Lightbulb" Width="18" Height="18"
+                                                               Foreground="{StaticResource WarningBrush}"
+                                                               VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                    <TextBlock Text="Spotlight" VerticalAlignment="Center"
+                                               Foreground="{Binding IsSpotlightActive, Converter={StaticResource BoolToActiveForegroundConverter}}"/>
+                                </StackPanel>
+                            </Button>
+
+                            <!-- Annotation toggle -->
+                            <Button Style="{StaticResource ToolButtonStyle}"
+                                    Command="{Binding ToggleAnnotationCommand}"
+                                    HorizontalAlignment="Stretch" Margin="0,0,0,12"
+                                    Background="{Binding IsAnnotationActive, Converter={StaticResource BoolToActiveBrushConverter}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <iconPacks:PackIconLucide Kind="Pencil" Width="18" Height="18"
+                                                               Foreground="{StaticResource AccentPurpleBrush}"
+                                                               VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                    <TextBlock Text="Anotacao" VerticalAlignment="Center"
+                                               Foreground="{Binding IsAnnotationActive, Converter={StaticResource BoolToActiveForegroundConverter}}"/>
+                                </StackPanel>
+                            </Button>
+
+                            <!-- Annotation tools -->
+                            <TextBlock Text="DESENHO" Style="{StaticResource HeadingStyle}" Margin="0,8,0,12"/>
+                            <UniformGrid Rows="1" Columns="4" Margin="0,0,0,12">
+                                <Button Style="{StaticResource IconButtonStyle}" Margin="0,0,4,0"
+                                        Command="{Binding SelectAnnotationToolCommand}" CommandParameter="Pen"
+                                        ToolTip="Caneta"
+                                        Background="{Binding IsPenToolActive, Converter={StaticResource ToolActiveColorConverter}}">
+                                    <iconPacks:PackIconLucide Kind="PenLine" Width="20" Height="20"
+                                                               Foreground="{Binding IsPenToolActive, Converter={StaticResource ToolActiveForegroundConverter}}"/>
+                                </Button>
+                                <Button Style="{StaticResource IconButtonStyle}" Margin="4,0"
+                                        Command="{Binding SelectAnnotationToolCommand}" CommandParameter="Arrow"
+                                        ToolTip="Seta"
+                                        Background="{Binding IsArrowToolActive, Converter={StaticResource ToolActiveColorConverter}}">
+                                    <iconPacks:PackIconLucide Kind="ArrowUpRight" Width="20" Height="20"
+                                                               Foreground="{Binding IsArrowToolActive, Converter={StaticResource ToolActiveForegroundConverter}}"/>
+                                </Button>
+                                <Button Style="{StaticResource IconButtonStyle}" Margin="4,0"
+                                        Command="{Binding SelectAnnotationToolCommand}" CommandParameter="Circle"
+                                        ToolTip="Circulo"
+                                        Background="{Binding IsCircleToolActive, Converter={StaticResource ToolActiveColorConverter}}">
+                                    <iconPacks:PackIconLucide Kind="Circle" Width="20" Height="20"
+                                                               Foreground="{Binding IsCircleToolActive, Converter={StaticResource ToolActiveForegroundConverter}}"/>
+                                </Button>
+                                <Button Style="{StaticResource IconButtonStyle}" Margin="4,0,0,0"
+                                        Command="{Binding SelectAnnotationToolCommand}" CommandParameter="Rectangle"
+                                        ToolTip="Retangulo"
+                                        Background="{Binding IsRectangleToolActive, Converter={StaticResource ToolActiveColorConverter}}">
+                                    <iconPacks:PackIconLucide Kind="Square" Width="20" Height="20"
+                                                               Foreground="{Binding IsRectangleToolActive, Converter={StaticResource ToolActiveForegroundConverter}}"/>
+                                </Button>
+                            </UniformGrid>
+
+                            <TextBlock Text="ESPESSURA" Style="{StaticResource HeadingStyle}" Margin="0,4,0,8"/>
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Slider Grid.Column="0"
+                                        Minimum="1" Maximum="14"
+                                        Value="{Binding AnnotationThickness}"
+                                        TickFrequency="1"
+                                        IsSnapToTickEnabled="True"
+                                        VerticalAlignment="Center"
+                                        Foreground="{StaticResource AccentPrimaryBrush}"
+                                        ToolTip="Espessura do traco"/>
+                                <TextBlock Grid.Column="1"
+                                           Text="{Binding AnnotationThicknessText}"
+                                           Width="38"
+                                           TextAlignment="Right"
+                                           VerticalAlignment="Center"
+                                           Margin="8,0,0,0"
+                                           Foreground="{StaticResource TextSecondaryBrush}"/>
+                            </Grid>
+
+                            <TextBlock Text="COR" Style="{StaticResource HeadingStyle}" Margin="0,4,0,12"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                <Button Style="{StaticResource ColorButtonStyle}" Margin="0,0,6,0"
+                                        Command="{Binding SelectAnnotationColorCommand}" CommandParameter="#EF4444"
+                                        ToolTip="Vermelho"
+                                        Background="#EF4444"
+                                        BorderBrush="{Binding IsRedColorActive, Converter={StaticResource ToolActiveColorConverter}}">
+                                    <iconPacks:PackIconLucide Kind="Check" Width="18" Height="18"
+                                                               Foreground="White"
+                                                               Visibility="{Binding IsRedColorActive, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                                </Button>
+                                <Button Style="{StaticResource ColorButtonStyle}" Margin="0,0,6,0"
+                                        Command="{Binding SelectAnnotationColorCommand}" CommandParameter="#FACC15"
+                                        ToolTip="Amarelo"
+                                        Background="#FACC15"
+                                        BorderBrush="{Binding IsYellowColorActive, Converter={StaticResource ToolActiveColorConverter}}">
+                                    <iconPacks:PackIconLucide Kind="Check" Width="18" Height="18"
+                                                               Foreground="#111318"
+                                                               Visibility="{Binding IsYellowColorActive, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                                </Button>
+                                <Button Style="{StaticResource ColorButtonStyle}" Margin="0,0,6,0"
+                                        Command="{Binding SelectAnnotationColorCommand}" CommandParameter="#22C55E"
+                                        ToolTip="Verde"
+                                        Background="#22C55E"
+                                        BorderBrush="{Binding IsGreenColorActive, Converter={StaticResource ToolActiveColorConverter}}">
+                                    <iconPacks:PackIconLucide Kind="Check" Width="18" Height="18"
+                                                               Foreground="White"
+                                                               Visibility="{Binding IsGreenColorActive, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                                </Button>
+                                <Button Style="{StaticResource ColorButtonStyle}" Margin="0,0,6,0"
+                                        Command="{Binding SelectAnnotationColorCommand}" CommandParameter="#38BDF8"
+                                        ToolTip="Azul"
+                                        Background="#38BDF8"
+                                        BorderBrush="{Binding IsBlueColorActive, Converter={StaticResource ToolActiveColorConverter}}">
+                                    <iconPacks:PackIconLucide Kind="Check" Width="18" Height="18"
+                                                               Foreground="#111318"
+                                                               Visibility="{Binding IsBlueColorActive, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                                </Button>
+                                <Button Style="{StaticResource ColorButtonStyle}" Margin="0,0,6,0"
+                                        Command="{Binding SelectAnnotationColorCommand}" CommandParameter="#EC4899"
+                                        ToolTip="Rosa"
+                                        Background="#EC4899"
+                                        BorderBrush="{Binding IsPinkColorActive, Converter={StaticResource ToolActiveColorConverter}}">
+                                    <iconPacks:PackIconLucide Kind="Check" Width="18" Height="18"
+                                                               Foreground="White"
+                                                               Visibility="{Binding IsPinkColorActive, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                                </Button>
+                                <Button Style="{StaticResource ColorButtonStyle}" Margin="0"
+                                        Command="{Binding SelectAnnotationColorCommand}" CommandParameter="#FFFFFF"
+                                        ToolTip="Branco"
+                                        Background="#FFFFFF"
+                                        BorderBrush="{Binding IsWhiteColorActive, Converter={StaticResource ToolActiveColorConverter}}">
+                                    <iconPacks:PackIconLucide Kind="Check" Width="18" Height="18"
+                                                               Foreground="#111318"
+                                                               Visibility="{Binding IsWhiteColorActive, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                                </Button>
+                            </StackPanel>
+
+                            <!-- Ink Lifetime -->
+                            <TextBlock Text="TEMPO DA TINTA" Style="{StaticResource HeadingStyle}" Margin="0,0,0,8"/>
+                            <UniformGrid Rows="1" Columns="4" Margin="0,0,0,12">
+                                <Button Style="{StaticResource OptionChipButtonStyle}" Margin="0,0,6,0"
+                                        Command="{Binding SelectInkLifetimeCommand}" CommandParameter="3 segundos"
+                                        ToolTip="3 segundos"
+                                        Background="{Binding IsInk3SecondsActive, Converter={StaticResource BoolToActiveBrushConverter}}">
+                                    <TextBlock Text="3s"
+                                               Foreground="{Binding IsInk3SecondsActive, Converter={StaticResource BoolToActiveForegroundConverter}}"/>
+                                </Button>
+                                <Button Style="{StaticResource OptionChipButtonStyle}" Margin="0,0,6,0"
+                                        Command="{Binding SelectInkLifetimeCommand}" CommandParameter="5 segundos"
+                                        ToolTip="5 segundos"
+                                        Background="{Binding IsInk5SecondsActive, Converter={StaticResource BoolToActiveBrushConverter}}">
+                                    <TextBlock Text="5s"
+                                               Foreground="{Binding IsInk5SecondsActive, Converter={StaticResource BoolToActiveForegroundConverter}}"/>
+                                </Button>
+                                <Button Style="{StaticResource OptionChipButtonStyle}" Margin="0,0,6,0"
+                                        Command="{Binding SelectInkLifetimeCommand}" CommandParameter="10 segundos"
+                                        ToolTip="10 segundos"
+                                        Background="{Binding IsInk10SecondsActive, Converter={StaticResource BoolToActiveBrushConverter}}">
+                                    <TextBlock Text="10s"
+                                               Foreground="{Binding IsInk10SecondsActive, Converter={StaticResource BoolToActiveForegroundConverter}}"/>
+                                </Button>
+                                <Button Style="{StaticResource OptionChipButtonStyle}" Margin="0"
+                                        Command="{Binding SelectInkLifetimeCommand}" CommandParameter="Permanente"
+                                        ToolTip="Permanente"
+                                        Background="{Binding IsInkPermanentActive, Converter={StaticResource BoolToActiveBrushConverter}}">
+                                    <iconPacks:PackIconLucide Kind="Pin" Width="17" Height="17"
+                                                               Foreground="{Binding IsInkPermanentActive, Converter={StaticResource BoolToActiveForegroundConverter}}"/>
+                                </Button>
+                            </UniformGrid>
+
+                            <!-- Clear -->
+                            <Button Style="{StaticResource DangerButtonStyle}"
+                                    Command="{Binding ClearAnnotationsCommand}"
+                                    HorizontalAlignment="Stretch" Margin="0,0,0,0">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                    <iconPacks:PackIconLucide Kind="Eraser" Width="16" Height="16"
+                                                               Foreground="White" Margin="0,0,8,0"
+                                                               VerticalAlignment="Center"/>
+                                    <TextBlock Text="Limpar tela" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+
+                            <!-- Divider -->
+                            <Border Height="1" Background="{StaticResource BorderSubtleBrush}" Margin="0,16"/>
+
+                            <!-- Capture Scale -->
+                            <TextBlock Text="QUALIDADE DE CAPTURA" Style="{StaticResource HeadingStyle}" Margin="0,0,0,8"/>
+                            <StackPanel Orientation="Horizontal"
+                                        HorizontalAlignment="Center"
+                                        Margin="0,0,0,4">
+                                <Button Style="{StaticResource StarRatingButtonStyle}"
+                                        Command="{Binding SelectCaptureQualityCommand}" CommandParameter="25"
+                                        ToolTip="25%">
+                                    <Viewbox Width="27" Height="27">
+                                        <Path Data="{StaticResource SoftStarGeometry}"
+                                              Fill="{Binding IsCaptureStar1Active, Converter={StaticResource StarRatingBrushConverter}}"/>
+                                    </Viewbox>
+                                </Button>
+                                <Button Style="{StaticResource StarRatingButtonStyle}"
+                                        Command="{Binding SelectCaptureQualityCommand}" CommandParameter="50"
+                                        ToolTip="50%">
+                                    <Viewbox Width="27" Height="27">
+                                        <Path Data="{StaticResource SoftStarGeometry}"
+                                              Fill="{Binding IsCaptureStar2Active, Converter={StaticResource StarRatingBrushConverter}}"/>
+                                    </Viewbox>
+                                </Button>
+                                <Button Style="{StaticResource StarRatingButtonStyle}"
+                                        Command="{Binding SelectCaptureQualityCommand}" CommandParameter="75"
+                                        ToolTip="75%">
+                                    <Viewbox Width="27" Height="27">
+                                        <Path Data="{StaticResource SoftStarGeometry}"
+                                              Fill="{Binding IsCaptureStar3Active, Converter={StaticResource StarRatingBrushConverter}}"/>
+                                    </Viewbox>
+                                </Button>
+                                <Button Style="{StaticResource StarRatingButtonStyle}"
+                                        Command="{Binding SelectCaptureQualityCommand}" CommandParameter="100"
+                                        ToolTip="100%">
+                                    <Viewbox Width="27" Height="27">
+                                        <Path Data="{StaticResource SoftStarGeometry}"
+                                              Fill="{Binding IsCaptureStar4Active, Converter={StaticResource StarRatingBrushConverter}}"/>
+                                    </Viewbox>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- =============== FOOTER =============== -->
+        <Border Grid.Row="2" Background="{StaticResource SurfaceBrush}" Padding="20,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Column="0" Style="{StaticResource CaptionStyle}">
+                    <Run Text="Fontes: "/>
+                    <Run Text="{Binding CurrentSourcesText, Mode=OneWay}"
+                         Foreground="{StaticResource TextPrimaryBrush}"/>
+                </TextBlock>
+
+                <TextBlock Grid.Column="1" Style="{StaticResource CaptionStyle}"
+                           Text="Ctrl+1-5 cenas | F8 freeze | F10 anotacao | Esc cancelar"/>
+            </Grid>
+        </Border>
+
+        <Border x:Name="SceneDragPreviewCard"
+                Grid.RowSpan="3"
+                Panel.ZIndex="100"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Top"
+                Visibility="Collapsed"
+                IsHitTestVisible="False"
+                Background="{Binding SceneCardBrush}"
+                BorderBrush="{StaticResource AccentPrimaryBrush}"
+                BorderThickness="1"
+                CornerRadius="10"
+                Padding="12,10"
+                Opacity="0.97"
+                RenderTransformOrigin="0.5,0.5">
+            <Border.RenderTransform>
+                <TransformGroup>
+                    <ScaleTransform ScaleX="1.02" ScaleY="1.02"/>
+                    <TranslateTransform x:Name="SceneDragPreviewTransform"/>
+                </TransformGroup>
+            </Border.RenderTransform>
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="18"
+                                  ShadowDepth="6"
+                                  Opacity="0.35"/>
+            </Border.Effect>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0"
+                        Width="32" Height="32"
+                        Background="{Binding AccentBrush}"
+                        CornerRadius="8"
+                        Margin="0,0,10,0">
+                    <iconPacks:PackIconLucide Kind="{Binding IconKind}"
+                                               Width="16" Height="16"
+                                               Foreground="White"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Name}"
+                               Foreground="{StaticResource TextPrimaryBrush}"
+                               FontSize="13"
+                               FontWeight="Medium"/>
+                    <TextBlock Text="{Binding Sources.Count, StringFormat='{}{0} fontes'}"
+                               Foreground="{StaticResource TextSecondaryBrush}"
+                               FontSize="11"
+                               Margin="0,2,0,0"/>
+                </StackPanel>
+                <iconPacks:PackIconLucide Grid.Column="2"
+                                           Kind="GripVertical"
+                                           Width="16" Height="16"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           VerticalAlignment="Center"/>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
