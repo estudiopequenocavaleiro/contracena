@@ -347,6 +347,17 @@ public class MainViewModel : INotifyPropertyChanged
     {
         var sceneName = $"Cena {Scenes.Count + 1}";
         var scene = _sceneManager.CreateScene(sceneName);
+
+        var shouldKeepCurrentSceneActive =
+            SelectedScene?.Sources.Any() == true &&
+            (CaptureLoop.Instance.IsRunning || _renderer.State != PresentationState.Idle);
+
+        if (shouldKeepCurrentSceneActive)
+        {
+            LoggingService.Log($"Scene created without switching active preview during capture: {scene.Name}");
+            return;
+        }
+
         SelectedScene = scene;
     }
 
@@ -361,8 +372,13 @@ public class MainViewModel : INotifyPropertyChanged
         try
         {
             LoggingService.Log("Opening AddSourceDialog");
-            var dialog = new Views.AddSourceDialog();
+            var dialog = new Views.AddSourceDialog
+            {
+                Owner = Application.Current.MainWindow,
+                Topmost = true
+            };
             LoggingService.Log("AddSourceDialog created");
+            dialog.Activate();
             var result = dialog.ShowDialog();
             LoggingService.Log($"AddSourceDialog closed with: {result}");
             if (result == true && dialog.Result != null)

@@ -43,7 +43,6 @@ public class CaptureLoop
     private readonly object _lock = new();
     private bool _captureInProgress;
     private BitmapSource? _lastFrame;
-    private DateTime _lastDwmPreviewCapture = DateTime.MinValue;
 
     private CaptureLoop()
     {
@@ -65,12 +64,6 @@ public class CaptureLoop
         // If hidden, don't emit frames at all
         if (_renderer.State == PresentationState.Hidden) return;
 
-        if (OutputManager.Instance.IsUsingDwmLive
-            && DateTime.UtcNow - _lastDwmPreviewCapture < TimeSpan.FromMilliseconds(50))
-        {
-            return;
-        }
-
         // If frozen, just re-emit the frozen frame
         if (_renderer.State == PresentationState.Frozen)
         {
@@ -90,11 +83,6 @@ public class CaptureLoop
         }
 
         var scene = Scene;
-        if (OutputManager.Instance.IsUsingDwmLive)
-        {
-            _lastDwmPreviewCapture = DateTime.UtcNow;
-        }
-
         // Run capture + composite entirely off the Dispatcher thread
         System.Threading.Tasks.Task.Run(async () =>
         {

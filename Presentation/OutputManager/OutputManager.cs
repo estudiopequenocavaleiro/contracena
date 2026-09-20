@@ -1,6 +1,8 @@
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Interop;
 using PresentationApp.Capture.DwmThumbnail;
 using PresentationApp.Infrastructure.Logging;
 using PresentationApp.Models;
@@ -24,8 +26,9 @@ public class OutputManager
     private Scene? _currentScene;
     private System.Windows.Media.Imaging.BitmapSource? _lastFrame;
     private bool _isUsingDwmLive;
-
-    public Window? PresentationWindow => _presentationWindow;
+    private bool _isTogglingFullscreen;
+    private Rect? _lastWindowedBounds;
+public Window? PresentationWindow => _presentationWindow;
     public bool IsFullscreen { get; private set; }
     public bool IsUsingDwmLive => _isUsingDwmLive;
 
@@ -61,7 +64,7 @@ public class OutputManager
         UpdateVisualOutput();
     }
 
-    public void OpenPresentationWindow(bool fullscreen = true)
+    public void OpenPresentationWindow(bool fullscreen = true, Rect? preferredBounds = null)
     {
         if (_presentationWindow != null)
         {
@@ -73,31 +76,37 @@ public class OutputManager
 
         try
         {
-            var workArea = SystemParameters.WorkArea;
-            int x = fullscreen ? (int)workArea.Left : 100;
-            int y = fullscreen ? (int)workArea.Top : 100;
-            int width = fullscreen ? (int)workArea.Width : 1280;
-            int height = fullscreen ? (int)workArea.Height : 720;
+            var bounds = preferredBounds ?? (fullscreen
+                ? GetPrimaryMonitorBounds()
+                : _lastWindowedBounds ?? new Rect(100, 100, 960, 540));
 
             _presentationWindow = new DwmPresentationWindow
             {
                 WindowStyle = WindowStyle.None,
-                Left = x,
-                Top = y,
-                Width = width,
-                Height = height,
+                Left = bounds.Left,
+                Top = bounds.Top,
+                Width = bounds.Width,
+                Height = bounds.Height,
                 Topmost = fullscreen,
                 ShowActivated = true,
                 Focusable = true
             };
-            _presentationWindow.SizeChanged += (s, e) => UpdateAllThumbnails();
+            _presentationWindow.LocationChanged += (s, e) => RememberWindowedBounds();
+            _presentationWindow.SizeChanged += (s, e) =>
+            {
+                RememberWindowedBounds();
+                UpdateAllThumbnails();
+            };
 
             _presentationWindow.Closed += (s, e) =>
             {
                 UnbindFromCurrentScene();
                 _presentationWindow = null;
                 _isUsingDwmLive = false;
-                PresentationWindowClosed?.Invoke(this, EventArgs.Empty);
+                if (!_isTogglingFullscreen)
+                {
+                    PresentationWindowClosed?.Invoke(this, EventArgs.Empty);
+                }
                 LoggingService.Log("Presentation window closed");
             };
 
@@ -113,7 +122,7 @@ public class OutputManager
                 KeepControlWindowInFront();
             }
 
-            LoggingService.Log($"Presentation opened (fullscreen={fullscreen})");
+            LoggingService.Log($"Presentation opened (fullscreen={fullscreen}, bounds={bounds})");
         }
         catch (Exception ex)
         {
@@ -422,11 +431,130 @@ public class OutputManager
 
     public void ToggleFullscreen()
     {
-        if (_presentationWindow != null)
+        if (_presentationWindow == null) return;
+
+        bool nextFullscreen = !IsFullscreen;
+        Rect nextBounds;
+
+        if (nextFullscreen)
+        {
+            _lastWindowedBounds = new Rect(
+                _presentationWindow.Left,
+                _presentationWindow.Top,
+                _presentationWindow.Width,
+                _presentationWindow.Height);
+            nextBounds = GetMonitorBoundsForWindow(_presentationWindow);
+        }
+        else
+        {
+            nextBounds = _lastWindowedBounds ?? new Rect(100, 100, 960, 540);
+        }
+
+        _isTogglingFullscreen = true;
+        try
         {
             ClosePresentationWindow();
-            OpenPresentationWindow(!IsFullscreen);
+            OpenPresentationWindow(nextFullscreen, nextBounds);
         }
+        finally
+        {
+            _isTogglingFullscreen = false;
+        }
+    }
+
+    private void RememberWindowedBounds()
+    {
+        if (_presentationWindow == null || IsFullscreen) return;
+
+        _lastWindowedBounds = new Rect(
+            _presentationWindow.Left,
+            _presentationWindow.Top,
+            _presentationWindow.Width,
+            _presentationWindow.Height);
+    }
+
+    private static Rect GetMonitorBoundsForRect(Rect bounds)
+    {
+        var center = new POINT
+        {
+            X = (int)(bounds.Left + bounds.Width / 2.0),
+            Y = (int)(bounds.Top + bounds.Height / 2.0)
+        };
+        var monitor = MonitorFromPoint(center, MONITOR_DEFAULTTONEAREST);
+        return GetMonitorBounds(monitor, null);
+    }
+    private static Rect GetMonitorBoundsForWindow(Window window)
+    {
+        var handle = new WindowInteropHelper(window).Handle;
+        if (handle == IntPtr.Zero)
+        {
+            return GetPrimaryMonitorBounds();
+        }
+
+        var monitor = MonitorFromWindow(handle, MONITOR_DEFAULTTONEAREST);
+        return GetMonitorBounds(monitor, window);
+    }
+
+    private static Rect GetPrimaryMonitorBounds()
+    {
+        var monitor = MonitorFromPoint(new POINT { X = 0, Y = 0 }, MONITOR_DEFAULTTOPRIMARY);
+        return GetMonitorBounds(monitor, null);
+    }
+
+    private static Rect GetMonitorBounds(IntPtr monitor, Window? referenceWindow)
+    {
+        var info = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
+        if (monitor == IntPtr.Zero || !GetMonitorInfo(monitor, ref info))
+        {
+            return SystemParameters.WorkArea;
+        }
+
+        var topLeft = new Point(info.rcMonitor.Left, info.rcMonitor.Top);
+        var bottomRight = new Point(info.rcMonitor.Right, info.rcMonitor.Bottom);
+
+        var source = referenceWindow == null ? null : PresentationSource.FromVisual(referenceWindow);
+        var transform = source?.CompositionTarget?.TransformFromDevice ?? System.Windows.Media.Matrix.Identity;
+        topLeft = transform.Transform(topLeft);
+        bottomRight = transform.Transform(bottomRight);
+
+        return new Rect(topLeft, bottomRight);
+    }
+
+    private const uint MONITOR_DEFAULTTONEAREST = 0x00000002;
+    private const uint MONITOR_DEFAULTTOPRIMARY = 0x00000001;
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint dwFlags);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromPoint(POINT pt, uint dwFlags);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool GetMonitorInfo(IntPtr hMonitor, ref MONITORINFO lpmi);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct POINT
+    {
+        public int X;
+        public int Y;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RECT
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MONITORINFO
+    {
+        public int cbSize;
+        public RECT rcMonitor;
+        public RECT rcWork;
+        public uint dwFlags;
     }
 }
 
