@@ -7,7 +7,7 @@
         xmlns:models="clr-namespace:PresentationApp.Models"
         xmlns:iconPacks="clr-namespace:MahApps.Metro.IconPacks;assembly=MahApps.Metro.IconPacks.Lucide"
         Title="Contracena"
-        Icon="pack://application:,,,/Assets/HandLogo.ico"
+        Icon="pack://application:,,,/Assets/ContracenaLogo.ico"
         Height="700" Width="1100"
         MinHeight="500" MinWidth="800"
         WindowStartupLocation="CenterScreen"
@@ -42,7 +42,11 @@
 
         <!-- =============== HEADER =============== -->
         <Border Grid.Row="0" Background="{StaticResource SurfaceBrush}" Padding="20,16">
-            <Grid>
+            <Grid x:Name="HeaderGrid" SizeChanged="HeaderGrid_SizeChanged">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
@@ -50,9 +54,9 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- Logo + title block -->
-                <StackPanel Grid.Column="0" Orientation="Vertical">
+                <StackPanel x:Name="BrandBlock" Grid.Column="0" Orientation="Vertical">
                     <StackPanel Orientation="Horizontal">
-                        <Image Source="pack://application:,,,/Assets/HandLogo.png"
+                        <Image Source="pack://application:,,,/Assets/ContracenaLogo.png"
                                Width="24" Height="24"
                                Stretch="Uniform"
                                VerticalAlignment="Center"
@@ -65,7 +69,7 @@
                 </StackPanel>
 
                 <!-- Status pills — show all four, current state gets a colored border -->
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,20,0">
+                <StackPanel x:Name="StatusPanel" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,20,0">
                     <Border Style="{StaticResource StatusPillBorderStyle}"
                             Margin="0,0,8,0"
                             BorderBrush="{Binding IsLiveActive, Converter={StaticResource StatusBorderBrushConverter}, ConverterParameter=#34D399}">
@@ -138,7 +142,8 @@
 
             <!-- ============== LEFT PANEL - CENAS ============== -->
             <Border Grid.Column="0" Style="{StaticResource CardStyle}">
-                <Grid>
+                <ScrollViewer x:Name="ScenePanelScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <Grid Height="{Binding ViewportHeight, ElementName=ScenePanelScroll}" MinHeight="420">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
@@ -216,7 +221,9 @@
                     </ListBox>
 
                     <!-- Scene actions -->
-                    <Grid Grid.Row="2" Margin="0,12,0,0">
+                    <StackPanel Grid.Row="2" Margin="0,12,0,0">
+                        <local:SceneTransitionControls/>
+                    <Grid Margin="0,12,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="*"/>
@@ -256,7 +263,9 @@
                             </StackPanel>
                         </Button>
                     </Grid>
+                    </StackPanel>
                 </Grid>
+                </ScrollViewer>
             </Border>
 
             <!-- ============== CENTER PANEL - PREVIEW ============== -->
@@ -440,86 +449,7 @@
                                 </Button>
                             </UniformGrid>
 
-                            <TextBlock Text="ESPESSURA" Style="{StaticResource HeadingStyle}" Margin="0,4,0,8"/>
-                            <Grid Margin="0,0,0,12">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <Slider Grid.Column="0"
-                                        Minimum="1" Maximum="14"
-                                        Value="{Binding AnnotationThickness}"
-                                        TickFrequency="1"
-                                        IsSnapToTickEnabled="True"
-                                        VerticalAlignment="Center"
-                                        Foreground="{StaticResource AccentPrimaryBrush}"
-                                        ToolTip="Espessura do traco"/>
-                                <TextBlock Grid.Column="1"
-                                           Text="{Binding AnnotationThicknessText}"
-                                           Width="38"
-                                           TextAlignment="Right"
-                                           VerticalAlignment="Center"
-                                           Margin="8,0,0,0"
-                                           Foreground="{StaticResource TextSecondaryBrush}"/>
-                            </Grid>
-
-                            <TextBlock Text="COR" Style="{StaticResource HeadingStyle}" Margin="0,4,0,12"/>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                                <Button Style="{StaticResource ColorButtonStyle}" Margin="0,0,6,0"
-                                        Command="{Binding SelectAnnotationColorCommand}" CommandParameter="#EF4444"
-                                        ToolTip="Vermelho"
-                                        Background="#EF4444"
-                                        BorderBrush="{Binding IsRedColorActive, Converter={StaticResource ToolActiveColorConverter}}">
-                                    <iconPacks:PackIconLucide Kind="Check" Width="18" Height="18"
-                                                               Foreground="White"
-                                                               Visibility="{Binding IsRedColorActive, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                                </Button>
-                                <Button Style="{StaticResource ColorButtonStyle}" Margin="0,0,6,0"
-                                        Command="{Binding SelectAnnotationColorCommand}" CommandParameter="#FACC15"
-                                        ToolTip="Amarelo"
-                                        Background="#FACC15"
-                                        BorderBrush="{Binding IsYellowColorActive, Converter={StaticResource ToolActiveColorConverter}}">
-                                    <iconPacks:PackIconLucide Kind="Check" Width="18" Height="18"
-                                                               Foreground="#111318"
-                                                               Visibility="{Binding IsYellowColorActive, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                                </Button>
-                                <Button Style="{StaticResource ColorButtonStyle}" Margin="0,0,6,0"
-                                        Command="{Binding SelectAnnotationColorCommand}" CommandParameter="#22C55E"
-                                        ToolTip="Verde"
-                                        Background="#22C55E"
-                                        BorderBrush="{Binding IsGreenColorActive, Converter={StaticResource ToolActiveColorConverter}}">
-                                    <iconPacks:PackIconLucide Kind="Check" Width="18" Height="18"
-                                                               Foreground="White"
-                                                               Visibility="{Binding IsGreenColorActive, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                                </Button>
-                                <Button Style="{StaticResource ColorButtonStyle}" Margin="0,0,6,0"
-                                        Command="{Binding SelectAnnotationColorCommand}" CommandParameter="#38BDF8"
-                                        ToolTip="Azul"
-                                        Background="#38BDF8"
-                                        BorderBrush="{Binding IsBlueColorActive, Converter={StaticResource ToolActiveColorConverter}}">
-                                    <iconPacks:PackIconLucide Kind="Check" Width="18" Height="18"
-                                                               Foreground="#111318"
-                                                               Visibility="{Binding IsBlueColorActive, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                                </Button>
-                                <Button Style="{StaticResource ColorButtonStyle}" Margin="0,0,6,0"
-                                        Command="{Binding SelectAnnotationColorCommand}" CommandParameter="#EC4899"
-                                        ToolTip="Rosa"
-                                        Background="#EC4899"
-                                        BorderBrush="{Binding IsPinkColorActive, Converter={StaticResource ToolActiveColorConverter}}">
-                                    <iconPacks:PackIconLucide Kind="Check" Width="18" Height="18"
-                                                               Foreground="White"
-                                                               Visibility="{Binding IsPinkColorActive, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                                </Button>
-                                <Button Style="{StaticResource ColorButtonStyle}" Margin="0"
-                                        Command="{Binding SelectAnnotationColorCommand}" CommandParameter="#FFFFFF"
-                                        ToolTip="Branco"
-                                        Background="#FFFFFF"
-                                        BorderBrush="{Binding IsWhiteColorActive, Converter={StaticResource ToolActiveColorConverter}}">
-                                    <iconPacks:PackIconLucide Kind="Check" Width="18" Height="18"
-                                                               Foreground="#111318"
-                                                               Visibility="{Binding IsWhiteColorActive, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                                </Button>
-                            </StackPanel>
+                            <local:AnnotationStyleControls/>
 
                             <!-- Ink Lifetime -->
                             <TextBlock Text="TEMPO DA TINTA" Style="{StaticResource HeadingStyle}" Margin="0,0,0,8"/>
@@ -573,7 +503,7 @@
                             <TextBlock Text="QUALIDADE DE CAPTURA" Style="{StaticResource HeadingStyle}" Margin="0,0,0,8"/>
                             <StackPanel Orientation="Horizontal"
                                         HorizontalAlignment="Center"
-                                        Margin="0,0,0,4">
+                                        Margin="0,0,0,16">
                                 <Button Style="{StaticResource StarRatingButtonStyle}"
                                         Command="{Binding SelectCaptureQualityCommand}" CommandParameter="25"
                                         ToolTip="25%">
@@ -607,6 +537,7 @@
                                     </Viewbox>
                                 </Button>
                             </StackPanel>
+
                         </StackPanel>
                     </ScrollViewer>
                 </Grid>

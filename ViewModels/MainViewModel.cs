@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using PresentationApp.Capture;
 using PresentationApp.Models;
 using PresentationApp.Presentation;
@@ -22,6 +23,10 @@ public class MainViewModel : INotifyPropertyChanged
     private readonly CaptureManager _captureManager;
     private readonly PresentationRenderer _renderer;
     private readonly OutputManager _outputManager;
+    private BitmapSource? _lastPresentedFrame;
+    private BitmapSource? _transitionStartFrame;
+    private DateTime _transitionStartedAtUtc = DateTime.MinValue;
+    private bool _isSceneTransitionActive;
 
     // Scenes
     public ObservableCollection<Scene> Scenes => _sceneManager.Scenes;
@@ -32,6 +37,11 @@ public class MainViewModel : INotifyPropertyChanged
         get => _selectedScene;
         set
         {
+            if (ReferenceEquals(_selectedScene, value)) return;
+
+            var previousScene = _selectedScene;
+            BeginSceneTransition(previousScene, value);
+
             _selectedScene = value;
             _sceneManager.ActiveScene = value;
             CaptureLoop.Instance.Scene = value;
@@ -82,6 +92,48 @@ public class MainViewModel : INotifyPropertyChanged
     public bool IsHiddenActive => _renderer.State == PresentationState.Hidden;
     public bool IsIdleActive => !IsLiveActive && !IsFrozenActive && !IsHiddenActive;
     public bool IsAnnotationActive => AnnotationState.IsEnabled;
+
+    private string _selectedSceneTransition = "Fade";
+    public string SelectedSceneTransition
+    {
+        get => _selectedSceneTransition;
+        set
+        {
+            if (_selectedSceneTransition == value) return;
+            _selectedSceneTransition = value;
+            OnPropertyChanged();
+            NotifySceneTransitionChanged();
+        }
+    }
+
+    private string _selectedSceneTransitionDuration = "Media";
+    public string SelectedSceneTransitionDuration
+    {
+        get => _selectedSceneTransitionDuration;
+        set
+        {
+            if (_selectedSceneTransitionDuration == value) return;
+            _selectedSceneTransitionDuration = value;
+            OnPropertyChanged();
+            NotifySceneTransitionDurationChanged();
+        }
+    }
+
+    public bool IsSceneTransitionNoneActive => SelectedSceneTransition == "Nenhuma";
+    public bool IsSceneTransitionCutActive => SelectedSceneTransition == "Corte";
+    public bool IsSceneTransitionFadeActive => SelectedSceneTransition == "Fade";
+    public bool IsSceneTransitionZoomActive => SelectedSceneTransition == "Zoom";
+    public bool IsSceneTransitionSlideActive => SelectedSceneTransition == "Slide";
+    public bool IsSceneTransitionFastActive => SelectedSceneTransitionDuration == "Rapida";
+    public bool IsSceneTransitionMediumActive => SelectedSceneTransitionDuration == "Media";
+    public bool IsSceneTransitionSlowActive => SelectedSceneTransitionDuration == "Lenta";
+
+    private double SceneTransitionDurationMs => SelectedSceneTransitionDuration switch
+    {
+        "Rapida" => 300,
+        "Lenta" => 900,
+        _ => 600
+    };
 
     // Single active status pill (header) — shows the current state with bigger text and more padding
     public string ActiveStatusText => _renderer.State switch
@@ -142,6 +194,9 @@ public class MainViewModel : INotifyPropertyChanged
     public bool IsBlueColorActive => AnnotationState.CurrentColor == System.Windows.Media.Color.FromRgb(0x38, 0xBD, 0xF8);
     public bool IsPinkColorActive => AnnotationState.CurrentColor == System.Windows.Media.Color.FromRgb(0xEC, 0x48, 0x99);
     public bool IsWhiteColorActive => AnnotationState.CurrentColor == Colors.White;
+    public bool IsPurpleColorActive => AnnotationState.CurrentColor == Color.FromRgb(0x8B, 0x5C, 0xF6);
+    public bool IsRoyalBlueColorActive => AnnotationState.CurrentColor == Color.FromRgb(0x25, 0x63, 0xEB);
+    public bool IsOrangeColorActive => AnnotationState.CurrentColor == Color.FromRgb(0xFB, 0x92, 0x3C);
 
     public string FreezeButtonText => _renderer.State == PresentationState.Frozen ? "Retomar" : "Congelar";
     public string HideButtonText => _renderer.State == PresentationState.Hidden ? "Mostrar" : "Ocultar";
@@ -163,7 +218,7 @@ public class MainViewModel : INotifyPropertyChanged
         }
     }
 
-    public string AnnotationThicknessText => $"{_annotationThickness:0}px";
+    public string AnnotationThicknessText => $"{_annotationThickness:0} px";
 
     public bool IsInk3SecondsActive => SelectedInkLifetime == "3 segundos";
     public bool IsInk5SecondsActive => SelectedInkLifetime == "5 segundos";
@@ -283,8 +338,10 @@ public class MainViewModel : INotifyPropertyChanged
         // Forward CaptureLoop frames to the PreviewManager (center pane)
         CaptureLoop.Instance.FrameReady += (s, frame) =>
         {
+            // Keep the control preview immediate; transitions are audience-facing only.
+            var displayFrame = ApplySceneTransition(frame);
             Presentation.PreviewManager.Instance.SetFrame(frame);
-            _outputManager.UpdatePresentationContent(_renderer.GetCurrentFrame(frame));
+            _outputManager.UpdatePresentationContent(_renderer.GetCurrentFrame(displayFrame));
         };
 
         // When presentation window is closed (by any means: X button, ESC, OpenPresentationWindowCommand),
@@ -315,6 +372,53 @@ public class MainViewModel : INotifyPropertyChanged
             SelectedScene = Scenes.First();
     }
 
+    private void BeginSceneTransition(Scene? previousScene, Scene? nextScene)
+    {
+        if (previousScene == null || nextScene == null) return;
+        if (ReferenceEquals(previousScene, nextScene)) return;
+        if (!CaptureLoop.Instance.IsRunning) return;
+        if (SelectedSceneTransition == "Nenhuma") return;
+        if (_renderer.State == PresentationState.Hidden || _renderer.State == PresentationState.Frozen) return;
+        if (_lastPresentedFrame == null) return;
+
+        _transitionStartFrame = _lastPresentedFrame;
+        _transitionStartedAtUtc = DateTime.MinValue;
+        _isSceneTransitionActive = true;
+        _outputManager.SetSceneTransitionActive(true, refreshOutput: false);
+        LoggingService.Log($"Scene transition started: {previousScene.Name} -> {nextScene.Name}");
+    }
+
+    private BitmapSource? ApplySceneTransition(BitmapSource? frame)
+    {
+        if (frame == null) return null;
+
+        BitmapSource displayFrame = frame;
+        if (_isSceneTransitionActive && _transitionStartFrame != null)
+        {
+            if (_transitionStartedAtUtc == DateTime.MinValue)
+            {
+                _transitionStartedAtUtc = DateTime.UtcNow;
+            }
+
+            var elapsedMs = (DateTime.UtcNow - _transitionStartedAtUtc).TotalMilliseconds;
+            var progress = Math.Clamp(elapsedMs / SceneTransitionDurationMs, 0.0, 1.0);
+
+            if (progress >= 1.0)
+            {
+                _isSceneTransitionActive = false;
+                _transitionStartFrame = null;
+                _outputManager.SetSceneTransitionActive(false, refreshOutput: false);
+            }
+            else
+            {
+                displayFrame = SceneCompositor.Instance.RenderTransitionFrame(_transitionStartFrame, frame, progress, SelectedSceneTransition);
+                _outputManager.SetSceneTransitionActive(true, refreshOutput: false);
+            }
+        }
+
+        _lastPresentedFrame = displayFrame;
+        return displayFrame;
+    }
     private void LoadAvailableMonitors()
     {
         AvailableMonitors.Clear();
@@ -338,6 +442,8 @@ public class MainViewModel : INotifyPropertyChanged
     public ICommand SelectAnnotationColorCommand => new RelayCommand<string>(SelectAnnotationColor);
     public ICommand SelectInkLifetimeCommand => new RelayCommand<string>(SelectInkLifetime);
     public ICommand SelectCaptureQualityCommand => new RelayCommand<string>(SelectCaptureQuality);
+    public ICommand SelectSceneTransitionCommand => new RelayCommand<string>(SelectSceneTransition);
+    public ICommand SelectSceneTransitionDurationCommand => new RelayCommand<string>(SelectSceneTransitionDuration);
     public ICommand EditSceneCommand => new RelayCommand<Scene>(EditScene);
     public ICommand ClearAnnotationsCommand => new RelayCommand(ClearAnnotations);
     public ICommand HidePresentationCommand => new RelayCommand(async () => await ToggleHidePresentation());
@@ -620,6 +726,35 @@ public class MainViewModel : INotifyPropertyChanged
         LoggingService.Log($"Capture quality selected: {CaptureScalePercent}");
     }
 
+    private void SelectSceneTransition(string? transition)
+    {
+        if (string.IsNullOrWhiteSpace(transition)) return;
+        SelectedSceneTransition = transition;
+        LoggingService.Log($"Scene transition selected: {SelectedSceneTransition}");
+    }
+
+    private void SelectSceneTransitionDuration(string? duration)
+    {
+        if (string.IsNullOrWhiteSpace(duration)) return;
+        SelectedSceneTransitionDuration = duration;
+        LoggingService.Log($"Scene transition duration selected: {SelectedSceneTransitionDuration}");
+    }
+
+    private void NotifySceneTransitionChanged()
+    {
+        OnPropertyChanged(nameof(IsSceneTransitionNoneActive));
+        OnPropertyChanged(nameof(IsSceneTransitionCutActive));
+        OnPropertyChanged(nameof(IsSceneTransitionFadeActive));
+        OnPropertyChanged(nameof(IsSceneTransitionZoomActive));
+        OnPropertyChanged(nameof(IsSceneTransitionSlideActive));
+    }
+
+    private void NotifySceneTransitionDurationChanged()
+    {
+        OnPropertyChanged(nameof(IsSceneTransitionFastActive));
+        OnPropertyChanged(nameof(IsSceneTransitionMediumActive));
+        OnPropertyChanged(nameof(IsSceneTransitionSlowActive));
+    }
     private void NotifyAnnotationColorChanged()
     {
         OnPropertyChanged(nameof(IsRedColorActive));
@@ -628,6 +763,9 @@ public class MainViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(IsBlueColorActive));
         OnPropertyChanged(nameof(IsPinkColorActive));
         OnPropertyChanged(nameof(IsWhiteColorActive));
+        OnPropertyChanged(nameof(IsPurpleColorActive));
+        OnPropertyChanged(nameof(IsRoyalBlueColorActive));
+        OnPropertyChanged(nameof(IsOrangeColorActive));
     }
 
     private void NotifyInkLifetimeChanged()

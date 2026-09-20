@@ -36,7 +36,7 @@ vpk pack `
     --packAuthors "Endry" `
     --packVersion $Version `
     --packDir $publishDir `
-    --icon (Join-Path $root "Assets\HandLogo.ico") `
+    --icon (Join-Path $root "Assets\ContracenaLogo.ico") `
     --mainExe "Contracena.exe" `
     --outputDir $releaseDir
 

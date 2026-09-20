@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup><ProjectReference Include="../../PresentationApp.csproj"/></ItemGroup>
+  <ItemGroup>
+    <Resource Include="../../Assets/ContracenaLogo.ico" Link="Assets/ContracenaLogo.ico"/>
+    <Resource Include="../../Assets/ContracenaLogo.png" Link="Assets/ContracenaLogo.png"/>
+  </ItemGroup>
+</Project>

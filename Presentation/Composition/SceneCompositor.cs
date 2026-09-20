@@ -194,6 +194,130 @@ public class SceneCompositor
         return result;
     }
 
+    /// <summary>
+    /// Renders one temporary frame for a scene transition. The normal live path
+    /// returns to DWM thumbnails immediately after the transition completes.
+    /// </summary>
+    public BitmapSource RenderTransitionFrame(
+        BitmapSource fromFrame,
+        BitmapSource toFrame,
+        double progress,
+        string transition)
+    {
+        progress = Math.Clamp(progress, 0.0, 1.0);
+
+        // Endpoints must match the normal output exactly, including letterboxing.
+        if (progress <= 0.0) return fromFrame;
+        if (progress >= 1.0) return toFrame;
+
+        var width = toFrame.PixelWidth > 0 ? toFrame.PixelWidth : fromFrame.PixelWidth;
+        var height = toFrame.PixelHeight > 0 ? toFrame.PixelHeight : fromFrame.PixelHeight;
+        if (width <= 0 || height <= 0) return toFrame;
+
+        return transition switch
+        {
+            "Corte" => RenderSoftCutTransition(fromFrame, toFrame, progress, width, height),
+            "Zoom" => RenderZoomTransition(fromFrame, toFrame, progress, width, height),
+            "Slide" => RenderSlideTransition(fromFrame, toFrame, progress, width, height),
+            _ => RenderFadeTransition(fromFrame, toFrame, progress, width, height)
+        };
+    }
+
+    private static BitmapSource RenderFadeTransition(
+        BitmapSource fromFrame,
+        BitmapSource toFrame,
+        double progress,
+        int width,
+        int height)
+    {
+        var eased = SmoothStep(progress);
+        return RenderTransition(width, height, dc =>
+        {
+            var bounds = new Rect(0, 0, width, height);
+            // Keep an opaque base: fading both layers exposes the black background.
+            DrawImage(dc, fromFrame, bounds, 1.0);
+            DrawImage(dc, toFrame, bounds, eased);
+        });
+    }
+
+    private static BitmapSource RenderSoftCutTransition(
+        BitmapSource fromFrame,
+        BitmapSource toFrame,
+        double progress,
+        int width,
+        int height)
+    {
+        var quickBlend = Math.Clamp((progress - 0.40) / 0.20, 0.0, 1.0);
+        return RenderFadeTransition(fromFrame, toFrame, quickBlend, width, height);
+    }
+
+    private static BitmapSource RenderZoomTransition(
+        BitmapSource fromFrame,
+        BitmapSource toFrame,
+        double progress,
+        int width,
+        int height)
+    {
+        var eased = SmoothStep(progress);
+        return RenderTransition(width, height, dc =>
+        {
+            DrawImage(dc, fromFrame, CenteredScaleRect(width, height, 1.0 + 0.06 * eased), 1.0);
+            DrawImage(dc, toFrame, CenteredScaleRect(width, height, 1.06 - 0.06 * eased), eased);
+        });
+    }
+
+    private static BitmapSource RenderSlideTransition(
+        BitmapSource fromFrame,
+        BitmapSource toFrame,
+        double progress,
+        int width,
+        int height)
+    {
+        var eased = SmoothStep(progress);
+        return RenderTransition(width, height, dc =>
+        {
+            dc.DrawImage(fromFrame, new Rect(-width * 0.35 * eased, 0, width, height));
+            dc.DrawImage(toFrame, new Rect(width * (1.0 - eased), 0, width, height));
+        });
+    }
+
+    private static BitmapSource RenderTransition(int width, int height, Action<DrawingContext> draw)
+    {
+        var bounds = new Rect(0, 0, width, height);
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            dc.DrawRectangle(Brushes.Black, null, bounds);
+            draw(dc);
+        }
+
+        var result = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+        result.Render(visual);
+        result.Freeze();
+        return result;
+    }
+
+    private static void DrawImage(DrawingContext dc, BitmapSource frame, Rect rect, double opacity)
+    {
+        if (opacity <= 0.001) return;
+
+        dc.PushOpacity(Math.Clamp(opacity, 0.0, 1.0));
+        dc.DrawImage(frame, rect);
+        dc.Pop();
+    }
+
+    private static Rect CenteredScaleRect(int width, int height, double scale)
+    {
+        var scaledWidth = width * scale;
+        var scaledHeight = height * scale;
+        return new Rect((width - scaledWidth) / 2.0, (height - scaledHeight) / 2.0, scaledWidth, scaledHeight);
+    }
+
+    private static double SmoothStep(double value)
+    {
+        value = Math.Clamp(value, 0.0, 1.0);
+        return value * value * (3.0 - 2.0 * value);
+    }
     private Rect GetScaledRect(BitmapSource source, Rect destBounds)
     {
         double sourceWidth = source.PixelWidth;

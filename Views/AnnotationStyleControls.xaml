@@ -1,0 +1,108 @@
+<UserControl x:Class="PresentationApp.Views.AnnotationStyleControls"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <Style x:Key="AnnotationSwatchStyle" TargetType="Button">
+            <Setter Property="Width" Value="24"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid Background="Transparent">
+                            <Ellipse Width="23" Height="23" Stroke="{TemplateBinding BorderBrush}" StrokeThickness="1.5"/>
+                            <Ellipse Width="16" Height="16" Fill="{TemplateBinding Background}"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+                                <Setter Property="BorderBrush" Value="{Binding Background, RelativeSource={RelativeSource Self}}"/>
+                            </DataTrigger>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value="0.8"/></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="BorderBrush" Value="White"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="ThicknessTrackButtonStyle" TargetType="RepeatButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RepeatButton">
+                        <Border Height="4" CornerRadius="2" Background="{TemplateBinding Background}"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="ThicknessSliderStyle" TargetType="Slider">
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid>
+                            <Track x:Name="PART_Track" VerticalAlignment="Center">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="Slider.DecreaseLarge" Background="#8B5CF6" Style="{StaticResource ThicknessTrackButtonStyle}"/>
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="Slider.IncreaseLarge" Background="#39404C" Style="{StaticResource ThicknessTrackButtonStyle}"/>
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Width="18" Height="24" Cursor="Hand">
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Grid Background="Transparent">
+                                                    <Ellipse Width="16" Height="16" Fill="#40305F"/>
+                                                    <Ellipse Width="10" Height="10" Fill="White" Stroke="#A78BFA" StrokeThickness="2"/>
+                                                </Grid>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="Opacity" Value="0.8"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+    <StackPanel>
+        <TextBlock Text="COR DA ANOTAÇÃO" Style="{StaticResource HeadingStyle}" Margin="0,0,0,4"/>
+        <UniformGrid Columns="9" Rows="1" Margin="0,0,0,12">
+            <Button Style="{StaticResource AnnotationSwatchStyle}" Background="#8B5CF6" ToolTip="Violeta"
+                Command="{Binding SelectAnnotationColorCommand}" CommandParameter="#8B5CF6" Tag="{Binding IsPurpleColorActive}"/>
+            <Button Style="{StaticResource AnnotationSwatchStyle}" Background="#2563EB" ToolTip="Azul"
+                Command="{Binding SelectAnnotationColorCommand}" CommandParameter="#2563EB" Tag="{Binding IsRoyalBlueColorActive}"/>
+            <Button Style="{StaticResource AnnotationSwatchStyle}" Background="#38BDF8" ToolTip="Azul-claro"
+                Command="{Binding SelectAnnotationColorCommand}" CommandParameter="#38BDF8" Tag="{Binding IsBlueColorActive}"/>
+            <Button Style="{StaticResource AnnotationSwatchStyle}" Background="#22C55E" ToolTip="Verde"
+                Command="{Binding SelectAnnotationColorCommand}" CommandParameter="#22C55E" Tag="{Binding IsGreenColorActive}"/>
+            <Button Style="{StaticResource AnnotationSwatchStyle}" Background="#FACC15" ToolTip="Amarelo"
+                Command="{Binding SelectAnnotationColorCommand}" CommandParameter="#FACC15" Tag="{Binding IsYellowColorActive}"/>
+            <Button Style="{StaticResource AnnotationSwatchStyle}" Background="#FB923C" ToolTip="Laranja"
+                Command="{Binding SelectAnnotationColorCommand}" CommandParameter="#FB923C" Tag="{Binding IsOrangeColorActive}"/>
+            <Button Style="{StaticResource AnnotationSwatchStyle}" Background="#EF4444" ToolTip="Vermelho"
+                Command="{Binding SelectAnnotationColorCommand}" CommandParameter="#EF4444" Tag="{Binding IsRedColorActive}"/>
+            <Button Style="{StaticResource AnnotationSwatchStyle}" Background="#EC4899" ToolTip="Rosa"
+                Command="{Binding SelectAnnotationColorCommand}" CommandParameter="#EC4899" Tag="{Binding IsPinkColorActive}"/>
+            <Button Style="{StaticResource AnnotationSwatchStyle}" Background="#FFFFFF" ToolTip="Branco"
+                Command="{Binding SelectAnnotationColorCommand}" CommandParameter="#FFFFFF" Tag="{Binding IsWhiteColorActive}"/>
+        </UniformGrid>
+        <TextBlock Text="ESPESSURA DO TRAÇO" Style="{StaticResource HeadingStyle}" Margin="0,0,0,4"/>
+        <Grid Margin="0,0,0,12">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <Slider x:Name="ThicknessSlider" Style="{StaticResource ThicknessSliderStyle}" Minimum="1" Maximum="14"
+                Value="{Binding AnnotationThickness, Mode=TwoWay}" TickFrequency="1" IsSnapToTickEnabled="True"
+                SmallChange="1" LargeChange="1" IsMoveToPointEnabled="True" ToolTip="Espessura do traço" Margin="0,0,10,0"/>
+            <Border Grid.Column="1" Width="48" Height="30" CornerRadius="6" Background="{StaticResource SurfaceBrush}"
+                BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1">
+                <TextBlock Text="{Binding AnnotationThicknessText}" FontSize="12" Foreground="{StaticResource TextPrimaryBrush}"
+                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+        </Grid>
+    </StackPanel>
+</UserControl>

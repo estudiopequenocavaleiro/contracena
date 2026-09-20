@@ -27,6 +27,16 @@ public partial class MainWindow : Window
         Deactivated += (s, e) => LoggingService.Log("MainWindow.Deactivated");
     }
 
+    private void HeaderGrid_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        bool compact = e.NewSize.Width < 1020;
+        Grid.SetRow(StatusPanel, compact ? 1 : 0);
+        Grid.SetColumn(StatusPanel, compact ? 0 : 1);
+        Grid.SetColumnSpan(StatusPanel, compact ? 3 : 1);
+        Grid.SetColumnSpan(BrandBlock, compact ? 2 : 1);
+        StatusPanel.Margin = compact ? new Thickness(0, 12, 0, 0) : new Thickness(0, 0, 20, 0);
+    }
+
     private void ResetLayout_Click(object sender, RoutedEventArgs e)
     {
         if (DataContext is ViewModels.MainViewModel vm && vm.SelectedScene != null)

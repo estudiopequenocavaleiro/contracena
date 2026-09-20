@@ -26,9 +26,10 @@ public class OutputManager
     private Scene? _currentScene;
     private System.Windows.Media.Imaging.BitmapSource? _lastFrame;
     private bool _isUsingDwmLive;
+    private bool _forceCompositedFrameForTransition;
     private bool _isTogglingFullscreen;
     private Rect? _lastWindowedBounds;
-public Window? PresentationWindow => _presentationWindow;
+    public Window? PresentationWindow => _presentationWindow;
     public bool IsFullscreen { get; private set; }
     public bool IsUsingDwmLive => _isUsingDwmLive;
 
@@ -148,6 +149,16 @@ public Window? PresentationWindow => _presentationWindow;
         _lastFrame = frame;
         UpdateVisualOutput();
     }
+    public void SetSceneTransitionActive(bool isActive, bool refreshOutput = true)
+    {
+        if (_forceCompositedFrameForTransition == isActive) return;
+
+        _forceCompositedFrameForTransition = isActive;
+        if (refreshOutput)
+        {
+            UpdateVisualOutput();
+        }
+    }
 
     private void UpdateVisualOutput()
     {
@@ -195,6 +206,7 @@ public Window? PresentationWindow => _presentationWindow;
     {
         if (_presentationWindow == null) return false;
         if (PresentationRenderer.Instance.State != PresentationState.Live) return false;
+        if (_forceCompositedFrameForTransition) return false;
         if (SpotlightState.IsEnabled) return false;
 
         if (HasActiveVisualOverlay()) return false;
@@ -394,7 +406,8 @@ public Window? PresentationWindow => _presentationWindow;
         double sourceH = source.CurrentFrame?.PixelHeight ?? source.Bounds.Height;
 
         var dwmSize = control.GetSourceSize();
-        if ((sourceW <= 0 || sourceH <= 0) && dwmSize.Width > 0 && dwmSize.Height > 0)
+        // The thumbnail uses visible window pixels, independent of bitmap quality.
+        if (dwmSize.Width > 0 && dwmSize.Height > 0)
         {
             sourceW = dwmSize.Width;
             sourceH = dwmSize.Height;
