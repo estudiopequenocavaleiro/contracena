@@ -1,0 +1,12 @@
+Contracena 0.1.16 Beta
+
+Esta versão substitui as prévias 0.1.15 RC. Reúne o modo apresentação, a ferramenta
+Cursor, atalhos personalizados, painéis e ícones em três tamanhos, ajudas contextuais,
+as melhorias de cenas e os ajustes de captura e transmissão testados nas aulas.
+
+O atualizador usa um índice público estático. Ele avisa sobre novas versões e pede
+confirmação antes de baixar ou reiniciar. O pacote de atualização fica hospedado
+em GitHub Releases, sem token embutido no aplicativo.
+
+A 0.1.14 foi designada LTS; esta 0.1.16 continua no canal Beta.
+Aplicação e reinício de uma atualização em instalação real ainda exigem teste.

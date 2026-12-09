@@ -1,6 +1,6 @@
 # Publicar o Contracena
 
-O código e as releases ficam em `estudiopequenocavaleiro/contracena`. O empacotamento usa Velopack. A 0.1.11 LTS permanece como última release estável; releases de teste devem ser marcadas como **pre-release** no GitHub. O app do canal de testes consulta essas releases ao abrir, mas só baixa e reinicia após o usuário escolher **Atualizar**.
+O código e as releases ficam em `estudiopequenocavaleiro/contracena`. O empacotamento usa Velopack. A 0.1.14 LTS é a release estável; a 0.1.16 Beta e futuras versões de teste devem ser marcadas como **pre-release** no GitHub. O app do canal de testes consulta o índice público ao abrir, mas só baixa e reinicia após o usuário escolher **Atualizar**.
 
 ## Preparar
 

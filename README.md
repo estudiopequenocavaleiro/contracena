@@ -10,7 +10,7 @@ Baixe `Contracena-win-Setup.exe` em [Releases](https://github.com/estudiopequeno
 
 A versão de testes verifica um índice público de atualizações ao abrir. Ela **avisa antes de baixar** e oferece **Atualizar** ou **Depois**. Também é possível verificar pela aba **Configurações → Versão e atualizações**. As preferências e cenas ficam no perfil do usuário e são preservadas na atualização. O executável aberto diretamente da pasta `publish` não se atualiza pelo Velopack; use a versão instalada ou portátil empacotada.
 
-A 0.1.11 LTS continua no canal estável. As versões de teste são publicadas como pré-lançamentos no GitHub.
+A 0.1.14 LTS é a versão estável; a 0.1.16 Beta está no canal de testes. Versões beta são publicadas como pré-lançamentos no GitHub.
 
 ## Desenvolver
 

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -163,7 +164,7 @@ internal static class Program
         var staticLocator = new Velopack.Locators.TestVelopackLocator("Contracena", "0.1.15-rc.10", Path.Combine(output, "update-packages"));
         var staticManager = new Velopack.UpdateManager(new Velopack.Sources.SimpleFileSource(new DirectoryInfo(staticFeed)), null, staticLocator);
         var staticUpdate = staticManager.CheckForUpdatesAsync().GetAwaiter().GetResult();
-        Check(staticUpdate?.TargetFullRelease.Version.ToString() == "0.1.15-rc.11", "Static feed exposes rc.11 without GitHub API");
+        Check(staticUpdate?.TargetFullRelease.Version.ToString() == PublishedFeedVersion(), "Static feed exposes the published version without GitHub API");
     }
     private static void CheckRemoteUpdateFeed(string output, bool download)
     {
@@ -173,13 +174,19 @@ internal static class Program
         var betaSource = new Velopack.Sources.SimpleWebSource("https://raw.githubusercontent.com/estudiopequenocavaleiro/contracena/main/docs/updates");
         var manager = new Velopack.UpdateManager(betaSource, null, betaLocator);
         var beta = manager.CheckForUpdatesAsync().GetAwaiter().GetResult();
-        Check(beta?.TargetFullRelease.Version.ToString() == "0.1.15-rc.11", "Public static feed offers rc.11 to rc.10");
+        var publishedVersion = PublishedFeedVersion();
+        Check(beta?.TargetFullRelease.Version.ToString() == publishedVersion, "Public static feed offers the published version");
         if (download && beta != null)
         {
             manager.DownloadUpdatesAsync(beta).GetAwaiter().GetResult();
-            Check(Directory.GetFiles(packages, "Contracena-0.1.15-rc.11-full.nupkg", SearchOption.AllDirectories).Length > 0,
+            Check(Directory.GetFiles(packages, $"Contracena-{publishedVersion}-full.nupkg", SearchOption.AllDirectories).Length > 0,
                 "Public package downloads through absolute URL in static feed");
         }
+    }
+    private static string PublishedFeedVersion()
+    {
+        using var feed = JsonDocument.Parse(File.ReadAllText(Path.Combine("docs", "updates", "releases.win.json")));
+        return feed.RootElement.GetProperty("Assets")[0].GetProperty("Version").GetString()!;
     }
     private static void CheckSpotlight(string output)
     {
