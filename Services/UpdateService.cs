@@ -12,6 +12,7 @@ namespace PresentationApp.Services;
 public static class UpdateService
 {
     private const string RepositoryUrl = "https://github.com/estudiopequenocavaleiro/contracena";
+    private const string FeedUrl = "https://raw.githubusercontent.com/estudiopequenocavaleiro/contracena/main/docs/updates";
     private static readonly SemaphoreSlim Gate = new(1, 1);
 
     public static async Task CheckForUpdatesOnStartupAsync()
@@ -25,7 +26,8 @@ public static class UpdateService
         if (!await Gate.WaitAsync(0)) return;
         try
         {
-            var manager = new UpdateManager(new GithubSource(RepositoryUrl, accessToken: null, prerelease: true));
+            // A static public feed avoids the anonymous GitHub API rate limit.
+            var manager = new UpdateManager(new SimpleWebSource(FeedUrl));
             if (!manager.IsInstalled)
             {
                 if (notifyWhenCurrent) Notify(owner, "As atualizações pelo aplicativo estão disponíveis na versão instalada. Abra o instalador do Contracena para ativá-las.");
