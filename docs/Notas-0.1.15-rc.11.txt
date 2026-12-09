@@ -1,0 +1,13 @@
+Contracena 0.1.15-rc.11 — pré-lançamento
+
+Esta prévia substitui a rc.10. O atualizador usa um índice público estático,
+sem depender do limite de consultas anônimas da API do GitHub. O pacote continua
+hospedado em GitHub Releases.
+
+Os recursos e ajustes visuais da rc.10 permanecem nesta versão. A atualização
+continua pedindo confirmação antes de baixar e reiniciar o aplicativo.
+
+332 verificações locais passaram. O feed remoto foi consultado e o pacote
+anterior baixado com sucesso pelo Velopack sem instalar nada. Uma atualização
+real de instalação existente ainda deve ser testada antes de promover a versão
+a estável.

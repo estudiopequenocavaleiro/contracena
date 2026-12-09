@@ -31,9 +31,9 @@ internal static class Program
             NativeCaptureChecks.Run(output);
             return;
         }
-        if (Environment.GetCommandLineArgs().Contains("--remote-update"))
+        if (Environment.GetCommandLineArgs().Contains("--remote-update") || Environment.GetCommandLineArgs().Contains("--remote-update-download"))
         {
-            CheckRemoteUpdateFeed(output);
+            CheckRemoteUpdateFeed(output, Environment.GetCommandLineArgs().Contains("--remote-update-download"));
             Console.WriteLine($"PASS: {_checks} public update-feed checks.");
             return;
         }
@@ -165,14 +165,21 @@ internal static class Program
         var staticUpdate = staticManager.CheckForUpdatesAsync().GetAwaiter().GetResult();
         Check(staticUpdate?.TargetFullRelease.Version.ToString() == "0.1.15-rc.10", "Static feed exposes rc.10 without GitHub API");
     }
-    private static void CheckRemoteUpdateFeed(string output)
+    private static void CheckRemoteUpdateFeed(string output, bool download)
     {
         var packages = Path.Combine(output, "remote-update-packages");
         Directory.CreateDirectory(packages);
         var betaLocator = new Velopack.Locators.TestVelopackLocator("Contracena", "0.1.15-rc.9", packages);
         var betaSource = new Velopack.Sources.SimpleWebSource("https://raw.githubusercontent.com/estudiopequenocavaleiro/contracena/main/docs/updates");
-        var beta = new Velopack.UpdateManager(betaSource, null, betaLocator).CheckForUpdatesAsync().GetAwaiter().GetResult();
+        var manager = new Velopack.UpdateManager(betaSource, null, betaLocator);
+        var beta = manager.CheckForUpdatesAsync().GetAwaiter().GetResult();
         Check(beta?.TargetFullRelease.Version.ToString() == "0.1.15-rc.10", "Public static feed offers rc.10 to rc.9");
+        if (download && beta != null)
+        {
+            manager.DownloadUpdatesAsync(beta).GetAwaiter().GetResult();
+            Check(Directory.GetFiles(packages, "Contracena-0.1.15-rc.10-full.nupkg", SearchOption.AllDirectories).Length > 0,
+                "Public package downloads through absolute URL in static feed");
+        }
     }
     private static void CheckSpotlight(string output)
     {
