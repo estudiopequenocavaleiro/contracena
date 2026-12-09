@@ -19,8 +19,10 @@ internal static class Program
     [STAThread]
     private static void Main()
     {
-        var app = new PresentationApp.App();
-        app.InitializeComponent();
+        var app = new Application();
+        app.Resources = (ResourceDictionary)Application.LoadComponent(new Uri("/Contracena;component/Resources/AppResources.xaml", UriKind.Relative));
+
+        app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
         SettingsService.Initialize(new PresentationApp.Settings.AppSettings());
         var output = Path.GetFullPath(Path.Combine("TestResults", "RenderingChecks"));
         Directory.CreateDirectory(output);
@@ -30,13 +32,226 @@ internal static class Program
             return;
         }
 
+        AppearanceService.Apply();
+        InterfaceFeedback.Initialize();
+        CheckShortcuts(output);
+        CheckUpdateFlow(output);
+        CheckCursorMapping();
         CheckAspectRatios();
         CheckTransitions();
         CheckDelayedCapture();
         CheckControls(output);
+        CheckSpotlight(output);
+        CheckShutdown();
         Console.WriteLine($"PASS: {_checks} rendering and interaction checks. Images: {output}");
     }
 
+    private static void CheckShortcuts(string output)
+    {
+        var defaults = ShortcutService.Effective(new Dictionary<string, string>());
+        Check(defaults.Count == 22 && ShortcutService.Validate(defaults) == null, "All default shortcuts valid and unique");
+        foreach (var item in ShortcutService.Definitions)
+        {
+            Check(ShortcutService.TryParse(item.DefaultGesture, out var gesture), "Parse default " + item.Id);
+            Check(ShortcutService.FindAction(gesture!.Key, gesture.Modifiers) == item.Id, "Resolve default " + item.Id);
+        }
+        foreach (var key in new[] { System.Windows.Input.Key.A, System.Windows.Input.Key.Z, System.Windows.Input.Key.D0, System.Windows.Input.Key.D9, System.Windows.Input.Key.NumPad0, System.Windows.Input.Key.NumPad9 })
+        {
+            var text = ShortcutService.Format(key, System.Windows.Input.ModifierKeys.None);
+            Check(ShortcutService.TryParse(text, out var parsed) && parsed!.Key == key && parsed.Modifiers == System.Windows.Input.ModifierKeys.None, "Bare letter/number round trip " + key);
+        }
+        var assignment = new Dictionary<string, string>(defaults);
+        Check(!ShortcutService.Assign(assignment, "Freeze", "S", false, out _) && assignment["Freeze"] == "F" && assignment["Spotlight"] == "S", "Declining reassignment preserves both bindings");
+        Check(ShortcutService.Assign(assignment, "Freeze", "S", true, out _) && assignment["Spotlight"] == "" && ShortcutService.Validate(assignment) == null, "Confirmed reassignment removes old binding");
+        SettingsService.Current.Shortcuts = new() { ["Freeze"] = "A", ["Scene1"] = "1" };
+        Check(ShortcutService.FindAction(System.Windows.Input.Key.A, System.Windows.Input.ModifierKeys.None) == "Freeze", "Route bare letter");
+        Check(ShortcutService.FindAction(System.Windows.Input.Key.D1, System.Windows.Input.ModifierKeys.None) == "Scene1", "Route bare digit");
+        Check(ShortcutService.FindAction(System.Windows.Input.Key.A, System.Windows.Input.ModifierKeys.Control) == null, "Modifiers remain exact");
+        SettingsService.Current.Shortcuts = new();
+        var draft = new Dictionary<string, string>(defaults);
+        draft["Freeze"] = draft["Spotlight"];
+        Check(ShortcutService.Validate(draft) != null, "Reject duplicate shortcuts");
+        foreach (var reserved in new[] { "Escape", "Alt+F4", "Win+A", "Ctrl+Tab", "Ctrl+Enter" })
+        {
+            draft["Freeze"] = reserved;
+            Check(ShortcutService.Validate(draft) != null, "Reject reserved shortcut " + reserved);
+        }
+        draft["Freeze"] = "";
+        Check(ShortcutService.Validate(draft) == null, "Allow explicitly disabled shortcut");
+        SettingsService.Current.Shortcuts = new() { ["Freeze"] = "Ctrl+F8", ["Cursor"] = "" };
+        Check(ShortcutService.FindAction(System.Windows.Input.Key.F, System.Windows.Input.ModifierKeys.None) == null, "Old shortcut no longer active");
+        Check(ShortcutService.FindAction(System.Windows.Input.Key.F8, System.Windows.Input.ModifierKeys.Control) == "Freeze", "New shortcut active");
+        Check(ShortcutService.FindAction(System.Windows.Input.Key.C, System.Windows.Input.ModifierKeys.None) == null, "Disabled action remains disabled");
+        var json = System.Text.Json.JsonSerializer.Serialize(SettingsService.Current);
+        var reloaded = System.Text.Json.JsonSerializer.Deserialize<PresentationApp.Settings.AppSettings>(json)!;
+        Check(reloaded.Shortcuts["Freeze"] == "Ctrl+F8" && reloaded.Shortcuts["Cursor"] == "", "Shortcut preferences survive serialization");
+        var settings = new SettingsWindow();
+        settings.Rows.First(r => r.Id == "Freeze").Gesture = "F2";
+        Check(SettingsService.Current.Shortcuts["Freeze"] == "Ctrl+F8", "Editing settings draft leaves live shortcuts unchanged");
+        settings.Rows.First(r => r.Id == "Freeze").Gesture = "Ctrl+F8";
+        var root = (Grid)settings.Content;
+        foreach (var size in new[] { new Size(700, 620), new Size(560, 410) })
+        {
+            root.Measure(size); root.Arrange(new Rect(size)); root.UpdateLayout();
+            Save(root, size, Path.Combine(output, $"settings-{size.Width}.png"));
+            Check(Descendants<Button>(root).Any(b => Equals(b.Content, "Salvar") && b.IsVisible == root.IsVisible), "Settings has save action at compact size");
+        }
+        var tabs = Descendants<TabControl>(root).Single();
+        tabs.SelectedIndex = 1;
+        foreach (var size in new[] { new Size(900, 700), new Size(700, 520) })
+        {
+            root.Measure(size); root.Arrange(new Rect(size)); root.UpdateLayout();
+            Save(root, size, Path.Combine(output, $"settings-appearance-{size.Width}.png"));
+        }
+        SettingsService.Current.General.Theme = "Light";
+        AppearanceService.Apply();
+        root.Measure(new Size(900, 700)); root.Arrange(new Rect(0, 0, 900, 700)); root.UpdateLayout();
+        Save(root, new Size(900, 700), Path.Combine(output, "settings-appearance-light.png"));
+        SettingsService.Current.General.Theme = "Dark";
+        AppearanceService.Apply();
+        tabs.SelectedItem = tabs.Items.Cast<TabItem>().First(t => Equals(t.Header, "Versão e atualizações"));
+        root.Measure(new Size(700, 620)); root.Arrange(new Rect(0, 0, 700, 620)); root.UpdateLayout();
+        Save(root, new Size(700, 620), Path.Combine(output, "settings-version.png"));
+        settings.Close();
+        SettingsService.Current.Shortcuts = new();
+    }
+    private static void CheckUpdateFlow(string output)
+    {
+        var prompt = new UpdateWindow("0.1.15-rc.10", "https://github.com/estudiopequenocavaleiro/contracena/releases", false);
+        var promptContent = (Border)prompt.Content;
+        promptContent.Measure(new Size(460, 270)); promptContent.Arrange(new Rect(0, 0, 460, 270)); promptContent.UpdateLayout();
+        Save(promptContent, new Size(460, 270), Path.Combine(output, "update-prompt.png"));
+        Check(Descendants<Button>(promptContent).Any(b => Equals(b.Content, "Atualizar"))
+            && Descendants<Button>(promptContent).Any(b => Equals(b.Content, "Depois")), "Update asks for consent");
+        prompt.Close();
+
+        var progress = new UpdateWindow("0.1.15-rc.10", null, true);
+        progress.SetProgress(40);
+        var progressContent = (Border)progress.Content;
+        progressContent.Measure(new Size(460, 270)); progressContent.Arrange(new Rect(0, 0, 460, 270)); progressContent.UpdateLayout();
+        Save(progressContent, new Size(460, 270), Path.Combine(output, "update-progress.png"));
+        Check(Descendants<ProgressBar>(progressContent).Single().Value == 40, "Download progress is visible");
+        progress.Close();
+
+        var localFeed = Path.GetFullPath(Path.Combine("Releases", "0.1.15-rc.9"));
+        if (File.Exists(Path.Combine(localFeed, "releases.win.json")))
+        {
+            var packages = Path.Combine(output, "update-packages");
+            Directory.CreateDirectory(packages);
+            var locator = new Velopack.Locators.TestVelopackLocator("Contracena", "0.1.14-beta", packages);
+            var manager = new Velopack.UpdateManager(new Velopack.Sources.SimpleFileSource(new DirectoryInfo(localFeed)), null, locator);
+            var update = manager.CheckForUpdatesAsync().GetAwaiter().GetResult();
+            Check(update?.TargetFullRelease.Version.ToString() == "0.1.15-rc.9", "Installed beta detects newer local feed");
+        }
+        var nextFeed = Path.GetFullPath(Path.Combine("Releases", "0.1.15-rc.10"));
+        if (File.Exists(Path.Combine(nextFeed, "releases.win.json")))
+        {
+            var packages = Path.Combine(output, "update-packages");
+            Directory.CreateDirectory(packages);
+            var locator = new Velopack.Locators.TestVelopackLocator("Contracena", "0.1.15-rc.9", packages);
+            var manager = new Velopack.UpdateManager(new Velopack.Sources.SimpleFileSource(new DirectoryInfo(nextFeed)), null, locator);
+            var update = manager.CheckForUpdatesAsync().GetAwaiter().GetResult();
+            Check(update?.TargetFullRelease.Version.ToString() == "0.1.15-rc.10", "Installed rc.9 detects rc.10 local feed");
+        }
+    }
+    private static void CheckSpotlight(string output)
+    {
+        foreach (var anchor in new[] { new Point(0, 0), new Point(1920, 0), new Point(0, 1080), new Point(1920, 1080), new Point(960, 540) })
+        {
+            var pan = PresentationApp.Helpers.SpotlightViewport.ZoomAt(anchor, 1, 2, 0, 0);
+            var crop = PresentationApp.Helpers.SpotlightViewport.Crop(1920, 1080, 2, pan.X, pan.Y);
+            Check(Math.Sign(crop.X + crop.Width / 2 - 960) == Math.Sign(anchor.X - 960)
+                && Math.Sign(crop.Y + crop.Height / 2 - 540) == Math.Sign(anchor.Y - 540), "Zoom follows correct corner from first step");
+            foreach (var size in new[] { new Size(960, 540), new Size(800, 500), new Size(1500, 600) })
+            {
+                double scale = Math.Min(size.Width / 1920, size.Height / 1080);
+                var offset = new Point((size.Width - 1920 * scale) / 2, (size.Height - 1080 * scale) / 2);
+                var matrix = PresentationApp.Helpers.SpotlightViewport.PreviewTransform(size, crop, true);
+                var center = new Point(offset.X + (crop.X + crop.Width / 2) * scale, offset.Y + (crop.Y + crop.Height / 2) * scale);
+                Check((matrix.Transform(center) - new Point(size.Width / 2, size.Height / 2)).Length < .001, "Expanded crop centered without distortion");
+                var inverse = matrix; inverse.Invert();
+                Check((inverse.Transform(matrix.Transform(center)) - center).Length < .001, "Preview coordinate round trip");
+            }
+        }
+        AnnotationState.IsEnabled = true;
+        SpotlightState.IsEnabled = true;
+        SpotlightState.ZoomLevel = 2;
+        SpotlightState.PanX = -300; SpotlightState.PanY = 120;
+        var scene = new Scene(); scene.Sources.Add(new TestSource(SolidFrame(1920, 1080, Colors.White)));
+        var preview = new PreviewCanvas { DataContext = scene };
+        preview.Measure(new Size(800, 500)); preview.Arrange(new Rect(0, 0, 800, 500)); preview.UpdateLayout();
+        var sources = (ItemsControl)preview.FindName("SourcesItemsControl");
+        var overlay = (AnnotationCanvas)preview.FindName("AnnotationOverlay");
+        overlay.IsAnnotationEnabled = true;
+        preview.ToggleSpotlightPreview(); preview.UpdateLayout();
+        var ink = (Canvas)overlay.FindName("InkCanvas");
+        var point = new Point(1260, 420);
+        var mappedInk = ink.TranslatePoint(point, preview);
+        var mappedSource = sources.TranslatePoint(new Point(point.X * 800 / 1920, 25 + point.Y * 800 / 1920), preview);
+        Check((mappedInk - mappedSource).Length < .01, "Expanded annotation and source WPF coordinates coincide");
+        Check((preview.TranslatePoint(mappedInk, ink) - point).Length < .01, "Expanded pointer inverse reaches original ink coordinates");
+        Check(Math.Abs(mappedInk.X - 400) < .01 && Math.Abs(mappedInk.Y - 250) < .01, "Focused canvas point fills preview center");
+        Save(preview, new Size(800, 500), Path.Combine(output, "spotlight-expanded.png"));
+        preview.ToggleSpotlightPreview(); preview.UpdateLayout();
+        Check((ink.TranslatePoint(point, preview) - sources.TranslatePoint(new Point(point.X * 800 / 1920, 25 + point.Y * 800 / 1920), preview)).Length < .01, "Context preview keeps annotations aligned");
+        Check(SpotlightState.ZoomLevel == 2 && SpotlightState.PanX == -300, "Preview mode does not alter transmission viewport");
+        preview.ResetZoom(); SpotlightState.IsEnabled = false; AnnotationState.IsEnabled = false;
+    }
+
+    private static void CheckShutdown()
+    {
+        var control = new MainWindow { ShowActivated = false };
+        control.Show();
+        var vm = (MainViewModel)control.DataContext;
+        Check(vm.PresentationButtonText == "Iniciar transmissão", "Button starts in idle state");
+        vm.TogglePresentationCommand.Execute(null);
+        Check(vm.PresentationButtonText == "Encerrar transmissão" && OutputManager.Instance.PresentationWindow != null,
+            "Same button opens output and changes label");
+        vm.TogglePresentationCommand.Execute(null);
+        Check(vm.PresentationButtonText == "Iniciar transmissão" && OutputManager.Instance.PresentationWindow == null,
+            "Same button closes output and restores label");
+        OutputManager.Instance.OpenPresentationWindow(false);
+        OutputManager.Instance.ClosePresentationWindow();
+        Check(control.IsVisible, "Closing only output leaves control open");
+        OutputManager.Instance.OpenPresentationWindow(false);
+        CaptureLoop.Instance.Start();
+        CursorHighlightState.IsEnabled = true;
+        control.Close();
+        Check(OutputManager.Instance.PresentationWindow == null, "Closing control closes output");
+        Check(!CaptureLoop.Instance.IsRunning && CaptureLoop.Instance.Scene == null, "Closing control stops capture and invalidates pending scene");
+        Check(!CursorHighlightState.IsEnabled, "Closing control stops cursor sampling");
+    }
+    private static void CheckCursorMapping()
+    {
+        var capture = new Rect(-1920, 100, 1920, 1080);
+        foreach (var scale in new[] { 1.0, .75, .5, .25 })
+        {
+            int width = (int)(1920 * scale), height = (int)(1080 * scale);
+            Check(CursorHighlightState.TryMap(new Point(-960, 640), capture, width, height, out var p)
+                && p == new Point(width / 2.0, height / 2.0), "Cursor center independent of capture quality");
+        }
+        Check(!CursorHighlightState.TryMap(new Point(0, 640), capture, 1920, 1080, out _), "Cursor right edge excluded");
+        Check(!CursorHighlightState.TryMap(new Point(-1921, 640), capture, 1920, 1080, out _), "Cursor outside source excluded");
+        Check(!CursorHighlightState.TryMap(new Point(0, 0), Rect.Empty, 1920, 1080, out _), "Empty source excluded");
+        var frame = SolidFrame(320, 180, Colors.White);
+        Check(ReferenceEquals(frame, CursorHighlightState.Apply(new TestSource(frame), frame)), "Disabled cursor preserves original frame");
+        double originalRadius = SettingsService.Current.General.CursorRadius;
+        CursorHighlightState.IsEnabled = true;
+        try
+        {
+            Check(!CursorHighlightState.ResizeWithWheel(120, System.Windows.Input.ModifierKeys.Alt), "Alt + wheel does not resize cursor");
+            Check(CursorHighlightState.ResizeWithWheel(120, System.Windows.Input.ModifierKeys.Shift)
+                && SettingsService.Current.General.CursorRadius == originalRadius + 2, "Shift + wheel increases cursor size");
+            SettingsService.Current.General.CursorRadius = 64;
+            Check(CursorHighlightState.ResizeWithWheel(120, System.Windows.Input.ModifierKeys.Shift)
+                && SettingsService.Current.General.CursorRadius == 64, "Cursor size respects upper bound");
+        }
+        finally
+        {
+            CursorHighlightState.IsEnabled = false;
+            SettingsService.Current.General.CursorRadius = originalRadius;
+        }
+    }
     private static void CheckAspectRatios()
     {
         foreach (var size in new[] { new Size(1920, 1080), new Size(1024, 768), new Size(1280, 720), new Size(800, 1200) })
@@ -145,10 +360,63 @@ internal static class Program
             root.Measure(size);
             root.Arrange(new Rect(size));
             root.UpdateLayout();
+            window.ApplyLayoutPreset();
+            root.InvalidateMeasure();
+            root.Measure(size);
+            root.Arrange(new Rect(size));
+            root.UpdateLayout();
+            var workspace = (Grid)window.FindName("WorkspaceGrid");
+            Check(workspace.ColumnDefinitions.Sum(c => c.ActualWidth) <= size.Width - 40 + 1, "Panels fit the available window width at " + size.Width);
             Save(root, size, Path.Combine(output, $"controls-{size.Width}.png"));
         }
 
-        var palette = Descendants<AnnotationStyleControls>(root).Single();
+        foreach (var area in new[] { "Ferramentas", "Cenas", "Preview" })
+        {
+            var help = new HelpWindow(area, window);
+            var content = (Grid)help.Content;
+            var size = new Size(540, 600);
+            content.Measure(size); content.Arrange(new Rect(size)); content.UpdateLayout();
+            Check(Descendants<Border>(content).Count(b => b.CornerRadius.TopLeft == 12) >= 5, "Help cards for " + area);
+            Save(content, size, Path.Combine(output, $"help-{area}.png"));
+            help.Close();
+        }
+
+        Check(vm.AnnotationThickness == 8 && AnnotationState.CurrentThickness == 8, "Default stroke thickness is 8 px");
+        Check(vm.SelectedScene?.Name == "Cena 1", "First scene defaults to Cena 1");
+        var originalScene = vm.SelectedScene;
+        var originalPreview = window.FindName("PreviewCanvas");
+        var originalState = PresentationRenderer.Instance.State;
+        var originalTool = AnnotationState.CurrentTool;
+        foreach (var size in new[] { new Size(1280, 720), new Size(800, 500) })
+        {
+            window.SetPresentationMode(true);
+            root.Measure(size);
+            root.Arrange(new Rect(size));
+            root.UpdateLayout();
+            Check(window.IsPresentationMode && window.WindowStyle == WindowStyle.None, "Presentation mode removes window chrome");
+            Check(((FrameworkElement)window.FindName("NormalHeader")).Visibility == Visibility.Collapsed, "Presentation hides configuration header");
+            Check(((FrameworkElement)window.FindName("CompactPanel")).Visibility == Visibility.Visible, "Compact controls visible");
+            Check(((FrameworkElement)window.FindName("PreviewPanel")).ActualWidth > size.Width * .70, "Preview has priority in presentation mode");
+            Check(ReferenceEquals(originalPreview, window.FindName("PreviewCanvas")) && ReferenceEquals(originalScene, vm.SelectedScene), "Mode keeps existing preview and selected scene");
+            Check(PresentationRenderer.Instance.State == originalState && AnnotationState.CurrentTool == originalTool, "Mode does not modify output or active tool");
+            var options = (Expander)window.FindName("CompactAnnotationOptions");
+            double expandedHeight = options.ActualHeight;
+            var previousColor = AnnotationState.CurrentColor;
+            double previousThickness = AnnotationState.CurrentThickness;
+            options.IsExpanded = false;
+            root.UpdateLayout();
+            Check(options.ActualHeight < expandedHeight, "Collapsing annotation settings frees vertical space");
+            Check(AnnotationState.CurrentColor == previousColor && AnnotationState.CurrentThickness == previousThickness
+                && AnnotationState.CurrentTool == originalTool, "Collapsing preserves drawing settings");
+            Save(root, size, Path.Combine(output, $"presentation-collapsed-{size.Width}.png"));
+            options.IsExpanded = true;
+            root.UpdateLayout();
+            Save(root, size, Path.Combine(output, $"presentation-{size.Width}.png"));
+            window.SetPresentationMode(false);
+            Check(!window.IsPresentationMode && window.WindowStyle == WindowStyle.SingleBorderWindow, "Normal chrome restored");
+            Check(((FrameworkElement)window.FindName("CompactPanel")).Visibility == Visibility.Collapsed, "Compact panel hidden on exit");
+        }
+        var palette = Descendants<AnnotationStyleControls>(root).First();
         var buttons = Descendants<Button>(palette).Where(b => b.CommandParameter is string s && s.StartsWith("#")).ToList();
         Check(buttons.Count == 9, "Nine circular color swatches");
         foreach (var button in buttons)
@@ -173,8 +441,53 @@ internal static class Program
             Check(button.BorderBrush is SolidColorBrush border && border.Color == (Color)ColorConverter.ConvertFromString("#A78BFA"),
                 "Selected transition option has a visible border");
         }
+        var compactPalette = (AnnotationStyleControls)window.FindName("CompactAnnotationStyle");
+        var compactSlider = (Slider)compactPalette.FindName("ThicknessSlider");
+        compactSlider.Value = 8;
+        Check(vm.AnnotationThickness == 8 && slider.Value == 8 && AnnotationState.CurrentThickness == 8,
+            "Compact thickness synchronizes with normal controls and ink");
+        var compactColors = Descendants<Button>(compactPalette).Where(b => b.CommandParameter is string c && c.StartsWith("#")).ToList();
+        Check(compactColors.Count == 9, "Compact palette contains all nine colors");
+        compactColors[0].Command.Execute(compactColors[0].CommandParameter);
+        Check(AnnotationState.CurrentColor == (Color)ColorConverter.ConvertFromString("#8B5CF6"), "Compact palette updates ink color");
+
+        var selectionScene = vm.SelectedScene!;
+        var selected = new TestSource(SolidFrame(320, 180, Colors.White));
+        selectionScene.Sources.Add(selected);
+        selectionScene.SelectedSource = selected;
+        root.Measure(new Size(1100, 700)); root.Arrange(new Rect(0, 0, 1100, 700)); root.UpdateLayout();
+        Check(selected.IsSelected, "Model selection activates source border");
+        var properties = (Border)window.FindName("SourcePropertiesPanel");
+        properties.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Left)
+            { RoutedEvent = System.Windows.Input.Mouse.PreviewMouseDownEvent });
+        Check(ReferenceEquals(selectionScene.SelectedSource, selected), "Source property clicks preserve selection");
+        var sourceBorder = Descendants<Border>(root).First(b => b.Name == "SourceBorder");
+        sourceBorder.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Left)
+            { RoutedEvent = System.Windows.Input.Mouse.PreviewMouseDownEvent });
+        Check(selected.IsSelected, "Clicking source preserves selection");
+        root.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Left)
+            { RoutedEvent = System.Windows.Input.Mouse.PreviewMouseDownEvent });
+        Check(selectionScene.SelectedSource == null && !selected.IsSelected, "Outside click clears model and visible border");
+        selectionScene.SelectedSource = selected;
+        selectionScene.SelectedSource = null;
+        Check(!selected.IsSelected, "Programmatic deselection also removes handles");
+        selectionScene.Sources.Remove(selected);
         vm.SelectSceneTransitionCommand.Execute("Nenhuma");
         vm.SelectSceneTransitionDurationCommand.Execute("Rapida");
+        var lightSettings = SettingsService.Current.General;
+        lightSettings.Theme = "Light";
+        AppearanceService.Apply();
+        root.Measure(new Size(1100, 700)); root.Arrange(new Rect(0, 0, 1100, 700)); root.UpdateLayout();
+        Save(root, new Size(1100, 700), Path.Combine(output, "controls-light.png"));
+        var scenePanel = (Border)window.FindName("NormalScenesPanel");
+        Check(scenePanel.Background is SolidColorBrush surface && surface.Color == Colors.White, "Light theme updates existing panel");
+        Check(((Grid)window.FindName("WorkspaceGrid")).ColumnDefinitions[1].ActualWidth >= 240, "Resizable panels preserve preview minimum");
+        lightSettings.Theme = "Dark";
+        AppearanceService.Apply();
+        Check(scenePanel.Background is SolidColorBrush darkSurface && darkSurface.Color != Colors.White, "Theme switch restores dark panel");
+        var effects = Descendants<Button>(transitions).Where(b => b.CommandParameter is string p && new[] { "Nenhuma", "Corte", "Fade", "Zoom", "Slide" }.Contains(p)).ToList();
+        Check(effects.Count == 5 && effects.All(b => b.ToolTip != null), "All five compact transitions have tooltips");
+        Check(effects.Select(b => b.TranslatePoint(new Point(), transitions).Y).Distinct().Count() == 1, "Transitions occupy one row");
         SavePanel(transitions, 232, 192, Path.Combine(output, "transitions.png"));
         SavePanel(palette, 224, 120, Path.Combine(output, "annotation.png"));
     }

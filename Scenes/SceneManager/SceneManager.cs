@@ -42,7 +42,7 @@ public class SceneManager
     private SceneManager()
     {
         // Create default scene
-        var defaultScene = new Scene("Tela Inteira");
+        var defaultScene = new Scene("Cena 1");
         _scenes.Add(defaultScene);
         ActiveScene = defaultScene;
     }

@@ -8,7 +8,9 @@
     <AssemblyName>Contracena</AssemblyName>
     <Version>0.1.0</Version>
     <Product>Contracena</Product>
-    <Authors>Endry</Authors>
+    <Authors>Estúdio Pequeno Cavaleiro</Authors>
+    <Company>Estúdio Pequeno Cavaleiro</Company>
+    <Copyright>© Estúdio Pequeno Cavaleiro</Copyright>
     <ApplicationIcon>Assets\ContracenaLogo.ico</ApplicationIcon>
     <StartupObject>PresentationApp.App</StartupObject>
     <UseWPF>true</UseWPF>

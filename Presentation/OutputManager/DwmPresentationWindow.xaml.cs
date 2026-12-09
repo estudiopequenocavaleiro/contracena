@@ -42,6 +42,8 @@ public partial class DwmPresentationWindow : Window
 
         PreviewKeyDown += (s, e) =>
         {
+            if (e.Key != Key.Escape && Application.Current.MainWindow is PresentationApp.Views.MainWindow control)
+                control.HandleConfiguredShortcut(e);
             if (e.Key == Key.Escape)
             {
                 LoggingService.Log("DwmPresentationWindow: ESC pressed, closing presentation");

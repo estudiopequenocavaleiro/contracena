@@ -1,0 +1,11 @@
+Contracena 0.1.15-rc.8 — teste local
+
+- Configurações: cabeçalho, abas e seções em cartões; opções de tema, tamanho
+  de interface e formato do cursor com seleção visual mais clara.
+- Atalhos e Versão receberam o mesmo acabamento, preservando as funções.
+- Ajuda de Ferramentas, Cenas e Preview: cabeçalho, cartões maiores, cores
+  por ferramenta e barra de rolagem discreta.
+- Contraste revisado também no tema claro e em janelas menores.
+
+324 verificações automatizadas passaram. Testar visualmente antes de publicar.
+Pacotes locais em publish/rc-0.1.15-8 e Releases/0.1.15-rc.8.

@@ -7,7 +7,7 @@
         MinWidth="360" MinHeight="380"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
-        Background="{StaticResource BgBaseBrush}"
+        Background="{DynamicResource BgBaseBrush}"
         FontFamily="{StaticResource FontBody}">
     <Border Style="{StaticResource CardStyle}" Margin="16">
         <Grid>
@@ -20,7 +20,7 @@
             <StackPanel Grid.Row="0" Margin="0,0,0,18">
                 <TextBlock Text="Configurar cena"
                            Style="{StaticResource TitleStyle}"/>
-                <TextBlock Text="Organize nome, icone e cor visual."
+                <TextBlock Text="Organize nome, ícone e cor visual."
                            Style="{StaticResource SubtitleStyle}"
                            Margin="0,4,0,0"/>
             </StackPanel>
@@ -34,13 +34,13 @@
                     <TextBox Text="{Binding SceneName, UpdateSourceTrigger=PropertyChanged}"
                              Padding="12,9"
                              FontSize="14"
-                             Background="{StaticResource SurfaceRaisedBrush}"
-                             Foreground="{StaticResource TextPrimaryBrush}"
-                             BorderBrush="{StaticResource BorderSubtleBrush}"
+                             Background="{DynamicResource SurfaceRaisedBrush}"
+                             Foreground="{DynamicResource TextPrimaryBrush}"
+                             BorderBrush="{DynamicResource BorderSubtleBrush}"
                              BorderThickness="1"
                              Margin="0,0,0,18"/>
 
-                    <TextBlock Text="ICONE" Style="{StaticResource HeadingStyle}" Margin="0,0,0,8"/>
+                    <TextBlock Text="ÍCONE" Style="{StaticResource HeadingStyle}" Margin="0,0,0,8"/>
                     <ItemsControl ItemsSource="{Binding IconOptions}" Margin="0,0,0,14">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>

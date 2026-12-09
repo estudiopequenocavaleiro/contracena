@@ -1,0 +1,11 @@
+Contracena 0.1.15-rc.5 — teste local
+
+Correções adicionais:
+- Traço começa em 8 px.
+- Primeira cena nova se chama Cena 01. Cenas já criadas não são renomeadas.
+- O botão do cabeçalho inicia e encerra a transmissão e atualiza o texto conforme o estado.
+- Cursor ganhou o formato Ponteiro, com cor das anotações e tamanho configurável.
+
+319 verificações automatizadas passaram. Testar no uso real antes de publicar.
+Pendentes: popups de programas na captura, distribuição de atualizações com
+consentimento, identidade do desenvolvedor no Windows e DPI misto.

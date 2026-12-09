@@ -1,0 +1,12 @@
+Contracena 0.1.15-rc.9 — teste local
+
+- Cursor ativo: Shift + rolagem no preview ajusta o tamanho. O preview mostra
+  brevemente o valor em pixels; o spotlight mantém a rolagem sem Shift.
+- Atalhos padrão alinhados às preferências locais: F/H/S/A/C para ferramentas,
+  Shift+S para ampliar preview, Shift+A para limpar, T/Shift+T para transmissão,
+  F1/F2 para tela cheia e modo apresentação. Cenas seguem Ctrl+1 a Ctrl+0.
+- Preferências já salvas continuam preservadas.
+- Logo maior no cabeçalho e acentos corrigidos nos rótulos visíveis.
+
+327 verificações automatizadas passaram. Testar a rolagem com mouse real antes
+de publicar. Pacotes locais em publish/rc-0.1.15-9 e Releases/0.1.15-rc.9.

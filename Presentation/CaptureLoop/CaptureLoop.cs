@@ -106,7 +106,7 @@ public class CaptureLoop
                             continue;
                         }
 
-                        source.CurrentFrame = capturedFrame;
+                        source.CurrentFrame = capturedFrame == null ? null : CursorHighlightState.Apply(source, capturedFrame);
                     }
                     catch
                     {

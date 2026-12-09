@@ -1,0 +1,12 @@
+Contracena 0.1.15-rc.10 — pré-lançamento
+
+Esta versão reúne as melhorias testadas nas prévias locais rc.1 a rc.9:
+- Ferramenta Cursor com formatos, cor da anotação e tamanho ajustável por Shift + rolagem no preview.
+- Modo apresentação, atalhos personalizados, painéis redimensionáveis e layout em três tamanhos.
+- Ajuda contextual para cenas, preview e ferramentas; melhorias de contraste e identidade visual.
+- Cena inicial "Cena 1", traço padrão 8 px e botão único para iniciar/encerrar a transmissão.
+- Atualizações pelo GitHub Releases: aviso ao abrir, botão de verificação manual e confirmação antes de baixar ou reiniciar.
+
+Canal de testes. A 0.1.11 LTS permanece como release estável.
+331 verificações automatizadas passaram, incluindo detecção local da atualização rc.9 → rc.10.
+Instalação e atualização reais ainda devem ser verificadas pelo usuário antes de promover a versão a estável.

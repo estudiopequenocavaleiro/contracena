@@ -72,7 +72,7 @@
     </UserControl.Resources>
     <StackPanel>
         <TextBlock Text="COR DA ANOTAÇÃO" Style="{StaticResource HeadingStyle}" Margin="0,0,0,4"/>
-        <UniformGrid Columns="9" Rows="1" Margin="0,0,0,12">
+        <WrapPanel Margin="0,0,0,12">
             <Button Style="{StaticResource AnnotationSwatchStyle}" Background="#8B5CF6" ToolTip="Violeta"
                 Command="{Binding SelectAnnotationColorCommand}" CommandParameter="#8B5CF6" Tag="{Binding IsPurpleColorActive}"/>
             <Button Style="{StaticResource AnnotationSwatchStyle}" Background="#2563EB" ToolTip="Azul"
@@ -91,16 +91,16 @@
                 Command="{Binding SelectAnnotationColorCommand}" CommandParameter="#EC4899" Tag="{Binding IsPinkColorActive}"/>
             <Button Style="{StaticResource AnnotationSwatchStyle}" Background="#FFFFFF" ToolTip="Branco"
                 Command="{Binding SelectAnnotationColorCommand}" CommandParameter="#FFFFFF" Tag="{Binding IsWhiteColorActive}"/>
-        </UniformGrid>
+        </WrapPanel>
         <TextBlock Text="ESPESSURA DO TRAÇO" Style="{StaticResource HeadingStyle}" Margin="0,0,0,4"/>
         <Grid Margin="0,0,0,12">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <Slider x:Name="ThicknessSlider" Style="{StaticResource ThicknessSliderStyle}" Minimum="1" Maximum="14"
                 Value="{Binding AnnotationThickness, Mode=TwoWay}" TickFrequency="1" IsSnapToTickEnabled="True"
                 SmallChange="1" LargeChange="1" IsMoveToPointEnabled="True" ToolTip="Espessura do traço" Margin="0,0,10,0"/>
-            <Border Grid.Column="1" Width="48" Height="30" CornerRadius="6" Background="{StaticResource SurfaceBrush}"
-                BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1">
-                <TextBlock Text="{Binding AnnotationThicknessText}" FontSize="12" Foreground="{StaticResource TextPrimaryBrush}"
+            <Border Grid.Column="1" Width="48" Height="30" CornerRadius="6" Background="{DynamicResource SurfaceBrush}"
+                BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1">
+                <TextBlock Text="{Binding AnnotationThicknessText}" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}"
                     HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
         </Grid>

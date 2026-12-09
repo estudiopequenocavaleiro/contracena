@@ -87,7 +87,7 @@ public class SceneCompositor
             try
             {
                 var frame = await source.CaptureAsync().ConfigureAwait(false);
-                frames.Add((source, frame));
+                frames.Add((source, frame == null ? null : CursorHighlightState.Apply(source, frame)));
             }
             catch (Exception ex)
             {
@@ -166,15 +166,8 @@ public class SceneCompositor
         // Mesma fórmula do PreviewCanvas:
         //   cropX = (W - W/zoom) / 2 - PanX
         //   cropY = (H - H/zoom) / 2 - PanY
-        double cropWidth = canvasWidth / zoom;
-        double cropHeight = canvasHeight / zoom;
-        double cropX = (canvasWidth - cropWidth) / 2.0 - SpotlightState.PanX;
-        double cropY = (canvasHeight - cropHeight) / 2.0 - SpotlightState.PanY;
-
-        // Clamp para não sair dos limites
-        cropX = Math.Max(0, Math.Min(canvasWidth - cropWidth, cropX));
-        cropY = Math.Max(0, Math.Min(canvasHeight - cropHeight, cropY));
-
+        var crop = SpotlightViewport.Crop(canvasWidth, canvasHeight, zoom, SpotlightState.PanX, SpotlightState.PanY);
+        double cropX = crop.X, cropY = crop.Y, cropWidth = crop.Width, cropHeight = crop.Height;
         // Recorta a área do viewport
         var croppedBitmap = new CroppedBitmap(source, new Int32Rect(
             (int)cropX, (int)cropY,

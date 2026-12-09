@@ -41,6 +41,7 @@ public class OutputManager
         SpotlightState.IsEnabledChanged += OnSpotlightChanged;
         SpotlightState.Changed += OnSpotlightChanged;
         AnnotationState.IsEnabledChanged += OnVisualToolsChanged;
+        CursorHighlightState.Changed += OnVisualToolsChanged;
         AnnotationManager.Instance.AnnotationsChanged += (s, e) => OnVisualToolsChanged();
         SceneManager.Instance.ActiveSceneChanged += (s, e) =>
         {
@@ -220,7 +221,7 @@ public class OutputManager
 
     private static bool HasActiveVisualOverlay()
     {
-        return AnnotationState.IsEnabled
+        return CursorHighlightState.IsEnabled || AnnotationState.IsEnabled
             || AnnotationManager.Instance.CurrentAnnotation != null
             || AnnotationManager.Instance.Annotations.Count > 0;
     }

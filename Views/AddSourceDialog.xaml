@@ -18,25 +18,25 @@
 
         <!-- Title -->
         <TextBlock Grid.Row="0" Text="O que você quer mostrar?"
-                   Foreground="{StaticResource TextPrimaryBrush}"
+                   Foreground="{DynamicResource TextPrimaryBrush}"
                    FontSize="18" FontWeight="SemiBold"
                    Margin="0,0,0,16"/>
 
         <!-- Type Selector -->
         <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,16">
             <RadioButton x:Name="rbWindow" Content="Programa (Janela)"
-                         Foreground="{StaticResource TextPrimaryBrush}"
+                         Foreground="{DynamicResource TextPrimaryBrush}"
                          Margin="0,0,16,0" IsChecked="True"
                          Checked="TypeChanged"/>
             <RadioButton x:Name="rbMonitor" Content="Monitor"
-                         Foreground="{StaticResource TextPrimaryBrush}"
+                         Foreground="{DynamicResource TextPrimaryBrush}"
                          Margin="0,0,16,0"
                          Checked="TypeChanged"/>
             <RadioButton x:Name="rbRegion" Content="Região"
-                         Foreground="{StaticResource TextPrimaryBrush}"
+                         Foreground="{DynamicResource TextPrimaryBrush}"
                          Checked="TypeChanged"/>
             <RadioButton x:Name="rbImage" Content="Imagem"
-                         Foreground="{StaticResource TextPrimaryBrush}"
+                         Foreground="{DynamicResource TextPrimaryBrush}"
                          Checked="TypeChanged"/>
         </StackPanel>
 
@@ -49,12 +49,12 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
                 <TextBlock Grid.Row="0" Text="Selecione uma janela"
-                           Foreground="{StaticResource TextSecondaryBrush}"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
                            Margin="0,0,0,8"/>
                 <ListBox Grid.Row="1" x:Name="lstWindows"
-                         Background="{StaticResource SurfaceBrush}"
+                         Background="{DynamicResource SurfaceBrush}"
                          BorderBrush="{StaticResource BorderBrush}"
-                         Foreground="{StaticResource TextPrimaryBrush}">
+                         Foreground="{DynamicResource TextPrimaryBrush}">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <Grid Margin="4">
@@ -65,7 +65,7 @@
                                 <TextBlock Grid.Column="0" Text="{Binding Title}"/>
                                 <TextBlock Grid.Column="1"
                                            Text="{Binding ProcessName}"
-                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
                                            FontSize="11"
                                            Margin="12,0,0,0"/>
                             </Grid>
@@ -77,14 +77,14 @@
             <!-- Monitor info -->
             <StackPanel x:Name="gridMonitor" Visibility="Collapsed">
                 <TextBlock Text="Captura o monitor inteiro"
-                           Foreground="{StaticResource TextSecondaryBrush}"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
                            TextWrapping="Wrap"/>
             </StackPanel>
 
             <!-- Region info -->
             <StackPanel x:Name="gridRegion" Visibility="Collapsed">
                 <TextBlock Text="Captura uma região específica da tela"
-                           Foreground="{StaticResource TextSecondaryBrush}"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
                            TextWrapping="Wrap" Margin="0,0,0,12"/>
                 <Button x:Name="btnSelectRegion"
                         Content="Selecionar Região"
@@ -93,14 +93,14 @@
                         HorizontalAlignment="Left"/>
                 <TextBlock x:Name="txtRegion"
                            Text="Nenhuma região selecionada"
-                           Foreground="{StaticResource TextSecondaryBrush}"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
                            Margin="0,8,0,0"/>
             </StackPanel>
 
             <!-- Image -->
             <StackPanel x:Name="gridImage" Visibility="Collapsed">
                 <TextBlock Text="Selecione uma imagem estática"
-                           Foreground="{StaticResource TextSecondaryBrush}"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
                            TextWrapping="Wrap" Margin="0,0,0,12"/>
                 <Button x:Name="btnSelectImage"
                         Content="Selecionar Imagem"
@@ -109,7 +109,7 @@
                         HorizontalAlignment="Left"/>
                 <TextBlock x:Name="txtImage"
                            Text="Nenhuma imagem selecionada"
-                           Foreground="{StaticResource TextSecondaryBrush}"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
                            Margin="0,8,0,0"/>
             </StackPanel>
         </Grid>

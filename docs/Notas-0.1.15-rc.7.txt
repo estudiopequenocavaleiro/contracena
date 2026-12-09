@@ -1,0 +1,8 @@
+Contracena 0.1.15-rc.7 — teste local
+
+- Barra de rolagem das ferramentas fina e sem setas.
+- A barra aparece suavemente quando o mouse entra na área rolável e desaparece ao sair.
+- A roda do mouse continua rolando as ferramentas normalmente.
+
+Pacotes locais em publish/rc-0.1.15-7 e Releases/0.1.15-rc.7.
+Não publicado.

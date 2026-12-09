@@ -91,6 +91,13 @@ public class MainViewModel : INotifyPropertyChanged
     public bool IsFrozenActive => _renderer.State == PresentationState.Frozen;
     public bool IsHiddenActive => _renderer.State == PresentationState.Hidden;
     public bool IsIdleActive => !IsLiveActive && !IsFrozenActive && !IsHiddenActive;
+    public bool IsCursorHighlightActive => CursorHighlightState.IsEnabled;
+    public ICommand ToggleCursorHighlightCommand => new RelayCommand(() =>
+    {
+        CursorHighlightState.IsEnabled = !CursorHighlightState.IsEnabled;
+        OnPropertyChanged(nameof(IsCursorHighlightActive));
+    });
+
     public bool IsAnnotationActive => AnnotationState.IsEnabled;
 
     private string _selectedSceneTransition = "Fade";
@@ -141,7 +148,7 @@ public class MainViewModel : INotifyPropertyChanged
         PresentationState.Live => "Ao vivo",
         PresentationState.Frozen => "Congelada",
         PresentationState.Hidden => "Oculta",
-        _ => "Nao iniciada"
+        _ => "Não iniciada"
     };
 
     public System.Windows.Media.Brush ActiveStatusBackground => _renderer.State switch
@@ -202,7 +209,7 @@ public class MainViewModel : INotifyPropertyChanged
     public string HideButtonText => _renderer.State == PresentationState.Hidden ? "Mostrar" : "Ocultar";
 
     // Annotation options
-    private double _annotationThickness = 3.0;
+    private double _annotationThickness = 8.0;
     public double AnnotationThickness
     {
         get => _annotationThickness;
@@ -348,6 +355,7 @@ public class MainViewModel : INotifyPropertyChanged
         // transition renderer state back to Idle so the header status pill reflects reality.
         _outputManager.PresentationWindowClosed += (s, e) =>
         {
+            NotifyPresentationButton();
             _renderer.SetIdle();
             OnPropertyChanged(nameof(PresentationStateText));
             OnPropertyChanged(nameof(PresentationStateBackground));
@@ -433,6 +441,18 @@ public class MainViewModel : INotifyPropertyChanged
     public ICommand DeleteSceneCommand => new RelayCommand(DeleteScene, () => SelectedScene != null);
     public ICommand RemoveSourceCommand => new RelayCommand(RemoveSelectedSource, () => SelectedScene?.SelectedSource != null);
     public ICommand SelectSceneByIndexCommand => new RelayCommand<string>(SelectSceneByIndex);
+    public bool IsPresentationRunning => _outputManager.PresentationWindow != null;
+    public string PresentationButtonText => IsPresentationRunning ? "Encerrar transmissão" : "Iniciar transmissão";
+    public ICommand TogglePresentationCommand => new RelayCommand(() =>
+    {
+        if (IsPresentationRunning) ClosePresentationWindow(); else OpenPresentationWindow();
+        NotifyPresentationButton();
+    });
+    private void NotifyPresentationButton()
+    {
+        OnPropertyChanged(nameof(IsPresentationRunning));
+        OnPropertyChanged(nameof(PresentationButtonText));
+    }
     public ICommand OpenPresentationWindowCommand => new RelayCommand(OpenPresentationWindow);
     public ICommand ClosePresentationWindowCommand => new RelayCommand(ClosePresentationWindow);
     public ICommand ToggleFreezeCommand => new RelayCommand(async () => await ToggleFreeze());
@@ -591,6 +611,7 @@ public class MainViewModel : INotifyPropertyChanged
         }
         var isWindowed = SelectedMonitor?.IsWindowed ?? true;
         _outputManager.OpenPresentationWindow(fullscreen: !isWindowed);
+        NotifyPresentationButton();
     }
 
     private void ClosePresentationWindow()

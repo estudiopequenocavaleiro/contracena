@@ -56,7 +56,7 @@ public class ToolActiveColorConverter : IValueConverter
         if (value is bool active && active)
             return new SolidColorBrush(Color.FromRgb(52, 211, 153)); // Success green
         // Default surface for inactive
-        return new SolidColorBrush(Color.FromRgb(24, 25, 29)); // SurfaceBrush
+        return PresentationApp.Services.AppearanceService.Brush("SurfaceBrush"); // SurfaceBrush
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
@@ -76,7 +76,7 @@ public class ToolActiveForegroundConverter : IValueConverter
         if (value is bool active && active)
             return new SolidColorBrush(Colors.White);
         // Inactive: return a muted default
-        return new SolidColorBrush(Color.FromRgb(232, 234, 237)); // TextPrimary
+        return PresentationApp.Services.AppearanceService.Brush("TextPrimaryBrush"); // TextPrimary
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
@@ -96,7 +96,7 @@ public class BoolToActiveBrushConverter : IValueConverter
         if (value is bool active && active)
             return new SolidColorBrush(Color.FromRgb(52, 211, 153)); // Success green
         // Default surface
-        return new SolidColorBrush(Color.FromRgb(24, 25, 29)); // SurfaceBrush
+        return PresentationApp.Services.AppearanceService.Brush("SurfaceBrush"); // SurfaceBrush
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
@@ -158,7 +158,7 @@ public class StatusBackgroundConverter : IValueConverter
     {
         if (value is bool active && active)
             return new SolidColorBrush(Color.FromRgb(31, 33, 38));   // surface-raised
-        return new SolidColorBrush(Color.FromRgb(24, 25, 29));       // surface (default)
+        return PresentationApp.Services.AppearanceService.Brush("SurfaceBrush");       // surface (default)
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
@@ -175,8 +175,8 @@ public class StatusTextBrushConverter : IValueConverter
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
         if (value is bool active && active)
-            return new SolidColorBrush(Color.FromRgb(232, 234, 237));  // text-primary
-        return new SolidColorBrush(Color.FromRgb(155, 160, 168));     // text-secondary
+            return PresentationApp.Services.AppearanceService.Brush("TextPrimaryBrush");  // text-primary
+        return PresentationApp.Services.AppearanceService.Brush("TextSecondaryBrush");     // text-secondary
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
@@ -194,7 +194,7 @@ public class BoolToActiveForegroundConverter : IValueConverter
     {
         if (value is bool active && active)
             return new SolidColorBrush(Colors.White);
-        return new SolidColorBrush(Color.FromRgb(232, 234, 237)); // TextPrimary
+        return PresentationApp.Services.AppearanceService.Brush("TextPrimaryBrush"); // TextPrimary
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)

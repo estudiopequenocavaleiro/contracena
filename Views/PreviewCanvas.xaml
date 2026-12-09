@@ -133,5 +133,11 @@
         <local:AnnotationCanvas x:Name="AnnotationOverlay"
                                IsHitTestVisible="False"
                                Visibility="Collapsed"/>
+        <Border x:Name="CursorSizeBadge" HorizontalAlignment="Right" VerticalAlignment="Top"
+                Margin="12" Padding="10,6" CornerRadius="7" Background="#D9212430"
+                BorderBrush="{DynamicResource AccentPurpleBrush}" BorderThickness="1"
+                IsHitTestVisible="False" Visibility="Collapsed" Panel.ZIndex="10">
+            <TextBlock x:Name="CursorSizeText" Foreground="White" FontSize="12" FontWeight="SemiBold"/>
+        </Border>
     </Grid>
 </UserControl>
