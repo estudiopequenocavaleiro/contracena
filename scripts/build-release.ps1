@@ -1,5 +1,5 @@
 param(
-    [string]$Version = "0.1.0",
+    [string]$Version = "0.1.16-beta",
     [string]$Configuration = "Release",
     [string]$Runtime = "win-x64"
 )
@@ -7,8 +7,8 @@ param(
 $ErrorActionPreference = "Stop"
 
 $root = Split-Path -Parent $PSScriptRoot
-$publishDir = Join-Path $root "publish\$Runtime"
-$releaseDir = Join-Path $root "Releases"
+$publishDir = Join-Path $root "publish\$Version"
+$releaseDir = Join-Path $root "Releases\$Version"
 
 if (Test-Path $publishDir) {
     Remove-Item -LiteralPath $publishDir -Recurse -Force

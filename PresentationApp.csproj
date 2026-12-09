@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>PresentationApp</RootNamespace>
     <AssemblyName>Contracena</AssemblyName>
-    <Version>0.1.0</Version>
+    <Version>0.1.16-beta</Version>
     <Product>Contracena</Product>
     <Authors>Estúdio Pequeno Cavaleiro</Authors>
     <Company>Estúdio Pequeno Cavaleiro</Company>

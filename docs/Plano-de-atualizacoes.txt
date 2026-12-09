@@ -1,7 +1,7 @@
 CONTRACENA — PLANO DE ATUALIZAÇÕES
 Atualizado em 08/12/2026
 
-Base preservada: 0.1.11 LTS; versão em uso: 0.1.14 Beta.
+Base estável designada: 0.1.14 LTS; versão de testes: 0.1.16 Beta.
 Próxima versão: desenvolvimento local. Sem publicação automática.
 Legenda: [ ] pendente; [T] implementado para teste; [x] validado pelo usuário.
 Implementar uma etapa por vez. Só marcar concluída após testes e uso real.
