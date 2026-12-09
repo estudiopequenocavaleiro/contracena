@@ -160,24 +160,24 @@ internal static class Program
             Check(update?.TargetFullRelease.Version.ToString() == "0.1.15-rc.10", "Installed rc.9 detects rc.10 local feed");
         }
         var staticFeed = Path.GetFullPath(Path.Combine("docs", "updates"));
-        var staticLocator = new Velopack.Locators.TestVelopackLocator("Contracena", "0.1.15-rc.9", Path.Combine(output, "update-packages"));
+        var staticLocator = new Velopack.Locators.TestVelopackLocator("Contracena", "0.1.15-rc.10", Path.Combine(output, "update-packages"));
         var staticManager = new Velopack.UpdateManager(new Velopack.Sources.SimpleFileSource(new DirectoryInfo(staticFeed)), null, staticLocator);
         var staticUpdate = staticManager.CheckForUpdatesAsync().GetAwaiter().GetResult();
-        Check(staticUpdate?.TargetFullRelease.Version.ToString() == "0.1.15-rc.10", "Static feed exposes rc.10 without GitHub API");
+        Check(staticUpdate?.TargetFullRelease.Version.ToString() == "0.1.15-rc.11", "Static feed exposes rc.11 without GitHub API");
     }
     private static void CheckRemoteUpdateFeed(string output, bool download)
     {
         var packages = Path.Combine(output, "remote-update-packages");
         Directory.CreateDirectory(packages);
-        var betaLocator = new Velopack.Locators.TestVelopackLocator("Contracena", "0.1.15-rc.9", packages);
+        var betaLocator = new Velopack.Locators.TestVelopackLocator("Contracena", "0.1.15-rc.10", packages);
         var betaSource = new Velopack.Sources.SimpleWebSource("https://raw.githubusercontent.com/estudiopequenocavaleiro/contracena/main/docs/updates");
         var manager = new Velopack.UpdateManager(betaSource, null, betaLocator);
         var beta = manager.CheckForUpdatesAsync().GetAwaiter().GetResult();
-        Check(beta?.TargetFullRelease.Version.ToString() == "0.1.15-rc.10", "Public static feed offers rc.10 to rc.9");
+        Check(beta?.TargetFullRelease.Version.ToString() == "0.1.15-rc.11", "Public static feed offers rc.11 to rc.10");
         if (download && beta != null)
         {
             manager.DownloadUpdatesAsync(beta).GetAwaiter().GetResult();
-            Check(Directory.GetFiles(packages, "Contracena-0.1.15-rc.10-full.nupkg", SearchOption.AllDirectories).Length > 0,
+            Check(Directory.GetFiles(packages, "Contracena-0.1.15-rc.11-full.nupkg", SearchOption.AllDirectories).Length > 0,
                 "Public package downloads through absolute URL in static feed");
         }
     }
