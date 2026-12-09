@@ -1,0 +1,227 @@
+CONTRACENA — PLANO DE ATUALIZAÇÕES
+Atualizado em 08/12/2026
+
+Base preservada: 0.1.11 LTS; versão em uso: 0.1.14 Beta.
+Próxima versão: desenvolvimento local. Sem publicação automática.
+Legenda: [ ] pendente; [T] implementado para teste; [x] validado pelo usuário.
+Implementar uma etapa por vez. Só marcar concluída após testes e uso real.
+
+PRÓXIMOS AJUSTES SOLICITADOS — SOMENTE PLANEJAMENTO
+Registrados em 08/12/2026. Encerramento e spotlight autorizados posteriormente para teste local; demais itens permanecem pendentes.
+Ordem sugerida: corrigir comportamento antes do acabamento visual.
+
+1. ENCERRAMENTO DO APP E DA TRANSMISSÃO
+[T] Ao fechar a janela principal do Contracena, encerrar também a transmissão,
+    suas janelas auxiliares e o loop de captura. Relato: a transmissão continua
+    aberta mesmo após fechar o painel. Preservar salvamento das preferências.
+
+2. JANELAS SUSPENSAS AUSENTES NA CAPTURA
+[ ] Investigar relato de usuário, reproduzido pelo Endry no Photoshop: a janela
+    suspensa de configuração de brush não aparece na transmissão. Gesto relatado:
+    clique com o botão esquerdo dentro do programa; confirmar o procedimento exato
+    na reprodução, sem presumir que todos os popups têm a mesma causa.
+[ ] Comparar preview e transmissão, com e sem ferramentas ativas. Verificar se
+    o popup é uma janela separada da fonte e como cada caminho de captura o trata.
+[ ] Testar menus, popups e diálogos de outros programas. Definir o comportamento
+    para popups que ultrapassam a área da janela, sem capturar outros apps por engano.
+    Hipótese inicial, ainda não confirmada no Photoshop: captura restrita ao handle
+    da janela principal pode excluir janelas suspensas separadas.
+
+3. SPOTLIGHT — DIREÇÃO E PREVIEW AMPLIADO
+Teste local: publish/spotlight-test/Contracena.exe (0.1.15-spotlight-test.1).
+Atalho inicial Ctrl+F9, configurável na ação Painel · Ampliar preview do spotlight.
+305 verificações automatizadas passaram, incluindo transformações WPF da tinta e
+fontes e encerramento com janela transmitida aberta. Validação em aula/TV pendente.
+[T] Corrigir zoom orientado pela posição do mouse. Relato: mouse no canto superior
+    direito focaliza o inferior esquerdo. Conferir sinal do pan, origem e limites,
+    incluindo o primeiro passo de zoom; validar os quatro cantos e o centro.
+[T] Adicionar atalho personalizável para alternar entre preview contextual e
+    preview preenchido pela região focalizada pelo spotlight, facilitando leitura.
+    Implementar somente após verificar que ambos os modos preservam o mapeamento
+    das anotações, cursor, fontes e transmissão. Não aplicar zoom duas vezes.
+[ ] Testar desenho, formas, redimensionamento, pan, resoluções/DPI diferentes e
+    alternância de modo sem deslocamentos. Se não for seguro, manter pendente.
+
+4. INTERFACE COMPACTA E NOMES
+[T] Agrupar configurações de anotação em seção expansível/recolhível somente no modo apresentação (fullscreen do preview)
+    para economizar espaço; manter valores e estado das ferramentas ao recolher.
+[T] Remover o acesso a Configurações da barra do modo apresentação.
+[T] No painel normal, substituir o texto do botão Configurações por uma engrenagem.
+[T] Substituir o texto do botão Modo apresentação por um ícone apropriado.
+    Nos dois botões, mostrar o nome no tooltip ao passar o mouse e manter nome
+    acessível para navegação por teclado/leitores de tela.
+[T] Renomear a ferramenta Destacar cursor para Cursor, incluindo rótulos,
+    tooltips, ajuda e descrição da ação nas configurações de atalhos; preservar
+    o identificador interno para não perder atalhos salvos.
+
+PRIORIDADE 0 — PROTEGER A BASE E VALIDAR CADA ETAPA
+[ ] Manter releases existentes e evitar mudanças simultâneas na captura e na interface.
+[ ] Em cada etapa: compilar, executar regressões relevantes e testar manualmente.
+[ ] Conferir preview contínuo (inclusive após criar a segunda cena), transmissão,
+    proporção/margens, qualidade, fullscreen no monitor escolhido, zoom,
+    anotações, congelar, ocultar, transições, ESC e compartilhamento da janela.
+[ ] Testar dois monitores com resoluções e escalas DPI diferentes.
+[ ] Publicar somente após autorização e validação local.
+
+PRIORIDADE 1 — DESTACAR CURSOR (PRIMEIRA ENTREGA LOCAL)
+[T] Botão liga/desliga; halo amarelo semitransparente no mouse real.
+[T] Pulsação laranja no clique esquerdo, sem interceptar os cliques.
+[T] Destaque no quadro da fonte, compartilhado pelo preview e pela apresentação;
+    acompanha escala, layout, zoom e transições; congela com o quadro.
+[T] Em fontes de janela, ocultar destaque quando outro app cobre o ponto do mouse.
+[ ] Validar com navegador, slides e vídeo; medir impacto no FPS ao ativar.
+[ ] Validar janela normal/maximizada, captura 25/50/75/100%, múltiplas fontes,
+    monitores com origem negativa e DPI misto, congelar/ocultar e trocar cena.
+[x] Usuário relatou em 08/12/2026 que o destaque funciona muito bem no teste local.
+    O relato não substitui a matriz de testes de DPI, monitores e desempenho acima.
+[ ] Personalização na futura janela de configurações: escolher formatos do destaque
+    em uma grade visual (opções a definir; sugestões: círculo, anel e quadrado arredondado).
+[ ] Usar sempre a cor selecionada nas anotações também no destaque do cursor;
+    atualizar imediatamente preview e transmissão, preservando transparência/legibilidade.
+[ ] Configurar tamanho com preview e limites mínimo/máximo; salvar tamanho e formato.
+[T] Ajustar tamanho dinamicamente por Shift + rolagem
+    sobre o preview, somente com o destaque ativo, sem conflitar com zoom do spotlight,
+    rolagem dos painéis ou rolagem no aplicativo apresentado. Não interceptar scroll global.
+[ ] Adicionar atalho configurável na etapa de Configurações.
+[ ] Futuro: modo Ponteiro no preview para apontar sem clicar no programa de origem.
+Observações do protótipo: usa composição de bitmap como as outras ferramentas;
+cliques extremamente rápidos podem escapar da amostragem; imagens estáticas não
+recebem rastreamento. A fonte Monitor atual captura o desktop virtual inteiro,
+não um monitor individual, apesar do nome exibido. Corrigir separadamente.
+
+PRIORIDADE 2 — ATUALIZAÇÕES SEGURAS E CONTROLE DA TRANSMISSÃO
+[T] Avisar sobre nova versão; mostrar versão/link das notas e oferecer Atualizar/Depois.
+[T] Downloads/reinícios dependem de consentimento; progresso, cancelamento e falhas tratados.
+[T] Conectar distribuição pública de pré-lançamentos no GitHub, sem token no app.
+[ ] Definir canal estável/beta, adesão explícita à beta e botão Verificar atualizações.
+[ ] Resolver distribuição: repositório atual privado não atende atualizador sem
+    autenticação. Preferir feed/repositório público apenas de instaladores se o
+    código continuar privado. Não embutir token pessoal no app.
+[ ] Testar atualização instalada, preservar configurações e manter rollback manual.
+[T] Mesmo botão alterna Iniciar transmissão / Encerrar transmissão.
+[ ] Conferir estados não iniciada, ao vivo, congelada e oculta; saída por botão/ESC.
+
+PRIORIDADE 3 — AJUSTES PEQUENOS E IDENTIDADE WINDOWS
+[T] Nova primeira cena chamada Cena 1, sem renomear cenas existentes do usuário.
+[T] Espessura padrão da tinta 8 px.
+[ ] Manter cor, espessura, forma e tempo da tinta.
+[T] Ajuda ? em Ferramentas, Cenas e Preview: janelas visuais por área, com cartões,
+    ícones, cores e animação discreta de abertura.
+[T] Authors, Company, copyright e autor do instalador: Estúdio Pequeno Cavaleiro.
+[ ] Conferir Publisher/Manufacturer exibido pelo Windows após instalação real.
+[ ] Conferir ícone em desktop, menu Iniciar, barra de tarefas e Apps instalados;
+    distinguir recurso incorreto de cache do Windows; testar instalação/atualização.
+
+PRIORIDADE 4 — CONFIGURAÇÕES E PERSISTÊNCIA
+[T] Janela própria de configurações com abas Atalhos e Versão e atualizações.
+[T] Preferências existentes preservadas, padrões para ações novas, restaurar no rascunho.
+[T] Salvar valida conflitos, persiste por substituição do arquivo e aplica imediatamente; Cancelar descarta.
+[T] Atalhos configuráveis: posições de cenas 1–10, congelar, ocultar, spotlight, anotações,
+    limpar anotações, iniciar/encerrar transmissão, fullscreen e destacar cursor.
+[T] Letras e números sem modificadores (incluindo teclado numérico), teclas F e combinações.
+[T] Conflitos oferecem transferência com confirmação; recusar preserva o rascunho.
+[T] Detectar teclas reservadas. Atalhos locais: painel ou transmissão em foco.
+    Esc reservado; sem captura global de teclas; entradas de texto preservadas.
+[x] Usuário alterou e testou os atalhos e confirmou bom funcionamento.
+[ ] Completar validação de restauração dos padrões e migração entre versões.
+    Teste local: publish/settings-test-2/Contracena.exe (0.1.15-settings-test.2).
+[T] Tema claro/escuro e três tamanhos reais de layout: Compacto, Intermediário,
+    Grande (padrão); painéis e controles crescem juntos.
+[ ] Preparar espaço para outros comportamentos da interface.
+
+PRIORIDADE 5 — MODO APRESENTAÇÃO DO PAINEL
+[x] Usuário aprovou o primeiro teste local do modo apresentação.
+[T] Cores e espessura adicionadas à barra compacta, sincronizadas com o painel normal.
+[T] Clique fora da fonte limpa seleção, borda e alças; propriedades preservam seleção.
+[T] Fullscreen do controle focado no preview (distinto do fullscreen da transmissão).
+[T] Preview ocupa quase toda a tela; barra lateral compacta com cenas configuradas,
+    congelar, ocultar, spotlight, anotações, forma, tempo da tinta e destaque do cursor.
+[T] Ocultar configurações desnecessárias durante a apresentação.
+[T] Saída por botão, F11 ou Esc com foco no painel; preservar transmissão e ferramentas ao sair.
+[ ] Validar modo apresentação no segundo monitor/TV e DPI misto, entrar/sair repetidamente.
+    Teste local: publish/presentation-test-2/Contracena.exe (0.1.15-presentation-test.2).
+    O fullscreen da janela transmitida continua independente; nenhuma release publicada.
+
+PRIORIDADE 6 — PAINÉIS REDIMENSIONÁVEIS
+[ ] Divisores laterais para cenas, preview e ferramentas; larguras mínimas.
+[ ] Priorizar espaço do preview e salvar proporções dos painéis.
+[ ] Em espaço reduzido: diminuir espaçamentos, esconder texto secundário,
+    manter ícones e evitar sobreposições/botões quebrados; validar DPI alto.
+
+PRIORIDADE 7 — CENAS E TRANSIÇÕES COMPACTAS
+[ ] Arrastar cena com mãozinha e caixinha acompanhando o mouse.
+[ ] Demais cenas se deslocam em tempo real; marcador de destino;
+    animação suave ao soltar, ordem persistente e cancelamento seguro.
+[ ] Três pontinhos com hover, indicação de clique e feedback ao pressionar.
+[ ] Transições em uma única linha, somente ícones: nenhuma, corte, fade, zoom, slide.
+[ ] Tooltips com nomes; velocidade/duração permanece separada.
+[ ] Opcional: ícone demonstra efeito discretamente no hover, sem alterar a transmissão.
+
+PRIORIDADE 8 — ACABAMENTO VISUAL
+[ ] Hover e feedback de clique consistentes nos elementos interativos.
+[ ] Abertura breve de menus/popovers, estética gamer/Discord sem distração.
+[ ] Validar contraste, foco por teclado, tooltips e desempenho das animações.
+
+DÉBITO TÉCNICO IDENTIFICADO
+[ ] Fonte Monitor: seleção real de monitor, coordenadas físicas/DPI e liberação de
+    HBITMAP em MonitorSource/RegionSource. Testar separadamente do halo.
+[ ] Verificar fallback de captura preta: pode manter quadro anterior e seu halo.
+
+ROTEIRO DE TESTE DO CURSOR
+1. Executar a compilação local; adicionar janela (ex.: navegador) e transmitir.
+2. Ligar Destacar cursor; mover/clicar dentro da janela e observar ambas as telas.
+3. Mover para outra janela: halo não deve apontar através dela na fonte de janela.
+4. Testar zoom, anotações, congelar e ocultar; não devem mudar margens/proporção.
+5. Trocar cenas, redimensionar fonte e transmissão; comparar com ferramenta desligada.
+6. Testar vídeo e qualidade de captura; registrar fluidez e posição do halo.
+7. Repetir na TV/segundo monitor. Só então avançar para a próxima etapa.
+
+VERSÃO CANDIDATA LOCAL — 0.1.15-rc.1
+[T] Ajustes visuais recentes aplicados e 309 verificações automatizadas aprovadas.
+[ ] Revisão final pelo usuário e autorização para publicação.
+Distribuição automática e investigação de popups permanecem pendentes.
+
+CORREÇÃO VISUAL — 0.1.15-rc.2
+[T] Recolhimento apenas no modo apresentação; painel normal mantém controles visíveis.
+Demais ajustes recentes: ícones com tooltip no rodapé normal, Configurações removidas
+da barra compacta e nome Cursor. Publicação continua pendente.
+
+REFINAMENTO — 0.1.15-rc.3
+[T] Somente cor e espessura recolhíveis no modo apresentação. Formas e tempo
+da tinta ficam sempre visíveis; painel normal não muda.
+
+ENTREGA VISUAL LOCAL — 0.1.15-rc.4
+[T] Cinco transições em linha única; nomes no tooltip e velocidade separada.
+[T] Painéis laterais redimensionáveis, limites mínimos e larguras salvas ao fechar.
+[T] Ajuda ? no título Ferramentas, com explicações curtas.
+[T] Aba Aparência e cursor: tema claro/escuro, layout em três tamanhos,
+    círculo/anel/quadrado/ponteiro,
+    raio 12–64 px. Preferências aplicadas ao salvar e preservadas entre aberturas.
+[T] Cursor usa cor das anotações; Shift + rolagem no preview ajusta tamanho sem zoom.
+[T] Arraste com marcador de destino e deslocamento visual das outras cenas;
+    ordem só muda ao soltar, cancelamento preserva ordem. Feedback nos três pontinhos.
+[T] Feedback discreto de hover/pressão e fade de abertura dos diálogos de configuração.
+[ ] Testar manualmente o arraste, os divisores e as novas preferências no uso real.
+[ ] Refinamentos opcionais: demonstração do efeito no hover do ícone de transição,
+    preview ilustrado do cursor nas configurações e adaptação extra de textos secundários.
+Pacotes locais: publish/rc-0.1.15-4 e Releases/0.1.15-rc.4.
+Não publicado. Atualização automática e popups de programas continuam pendentes.
+CORREÇÃO DOS PEDIDOS PENDENTES — 0.1.15-rc.5
+[T] Traço padrão 8 px; primeira cena nova Cena 1.
+[T] Mesmo botão inicia e encerra transmissão; estado atualizado também ao fechar
+a janela da apresentação. Atalhos anteriores de iniciar/encerrar preservados.
+[T] Opção Ponteiro adicionada às formas do Cursor, usando cor e tamanho definidos.
+319 verificações automatizadas passaram; testar visualmente no uso real.
+A conferência confirmou pendências funcionais: popups de programas fora da captura,
+atualização com consentimento/feed, identidade do desenvolvedor no Windows, validação
+de DPI misto e alguns refinamentos visuais opcionais. Nenhuma foi marcada como concluída.
+
+AJUSTES VISUAIS LOCAIS — 0.1.15-rc.6
+[T] Primeira cena nova se chama Cena 1.
+[T] Painéis e controles escalam em conjunto; Grande é o padrão. Na largura
+    mínima, o tamanho se adapta para manter cenas, preview e ferramentas visíveis.
+[T] Ajuda contextual em Ferramentas, Cenas e Preview, com ícones, cartões e cores.
+[T] Metadados do executável e instalador usam Estúdio Pequeno Cavaleiro.
+[ ] Validar Publisher em Aplicativos instalados após instalação real.
+324 verificações automatizadas passaram; teste manual da interface ainda necessário.
+Pacotes locais: publish/rc-0.1.15-6 e Releases/0.1.15-rc.6. Não publicado.

@@ -1,0 +1,16 @@
+Contracena 0.1.15-rc.4 — teste visual local
+
+Inclui todas as mudanças das candidatas anteriores e:
+- Transições compactas em uma linha e velocidade separada.
+- Painéis laterais com divisórias ajustáveis, priorizando o preview.
+- Ajuda rápida das ferramentas.
+- Tema claro/escuro e tamanho dos ícones nas configurações.
+- Cursor circular, anel ou quadrado, na cor das anotações; tamanho configurável
+  ou ajustável com Alt + rolagem no preview quando a ferramenta estiver ativa.
+- Marcador e deslocamento visual ao arrastar cenas; ordem confirmada ao soltar.
+- Feedback visual nos controles e abertura suave dos diálogos de configuração.
+
+Validação automatizada: 314 verificações passaram na etapa anterior.
+Validar manualmente arraste, redimensionamento, salvamento e tema na escola/TV.
+Downloads/reinícios automáticos seguem desativados. Popups do Photoshop ainda pendentes.
+Nenhuma publicação ou alteração nas releases do GitHub nesta etapa.

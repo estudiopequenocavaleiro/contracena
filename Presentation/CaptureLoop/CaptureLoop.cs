@@ -20,12 +20,14 @@ public class CaptureLoop
     private readonly SceneCompositor _compositor;
 
     private Scene? _scene;
+    private int _sceneRevision;
     public Scene? Scene
     {
         get => _scene;
         set
         {
             _scene = value;
+            _sceneRevision++;
             _scene?.RecalculateLayoutBounds();
         }
     }
@@ -83,6 +85,7 @@ public class CaptureLoop
         }
 
         var scene = Scene;
+        var sceneRevision = _sceneRevision;
         // Run capture + composite entirely off the Dispatcher thread
         System.Threading.Tasks.Task.Run(async () =>
         {
@@ -103,7 +106,7 @@ public class CaptureLoop
                             continue;
                         }
 
-                        source.CurrentFrame = capturedFrame;
+                        source.CurrentFrame = capturedFrame == null ? null : CursorHighlightState.Apply(source, capturedFrame);
                     }
                     catch
                     {
@@ -123,8 +126,9 @@ public class CaptureLoop
                 // Fire-and-forget delivery on Dispatcher (no await = no deadlock)
                 _ = System.Windows.Application.Current.Dispatcher.BeginInvoke(() =>
                 {
-                    // Don't overwrite Hidden state
-                    if (_renderer.State == PresentationState.Hidden) return;
+                    // A capture queued before a scene switch must not start the new transition.
+                    if (sceneRevision != _sceneRevision || !ReferenceEquals(scene, Scene)) return;
+                    if (_renderer.State is PresentationState.Hidden or PresentationState.Frozen) return;
                     _lastFrame = frame;
                     FrameReady?.Invoke(this, frame);
                 });

@@ -1,0 +1,26 @@
+Contracena 0.1.15-rc.1 — candidata local, não publicada
+
+Inclui:
+- Cursor com halo e indicação de clique.
+- Modo apresentação do painel com ferramentas compactas, cores e espessura.
+- Opções de anotação recolhíveis nos dois layouts.
+- Ícones com tooltip para Configurações e Modo apresentação no painel normal.
+- Removido botão Configurações da barra compacta; ferramenta renomeada para Cursor.
+- Configurações de atalhos: letras, números, combinações, conflitos com confirmação,
+  salvamento e restauração dos padrões. Atalhos locais, não globais.
+- Desmarcação da fonte ao clicar fora, com remoção da borda e das alças.
+- Encerramento da transmissão e captura ao fechar o painel.
+- Zoom do spotlight com direção corrigida e preview ampliado por Ctrl+F9 configurável.
+
+Verificações: 309 verificações automatizadas aprovadas; revisão visual do layout.
+Teste local sem substituir instalação: publish/rc-0.1.15/Contracena.exe.
+Instalador e portable: Releases/0.1.15-rc.1/.
+
+Limitações conhecidas:
+- Downloads/reinícios automáticos desativados. Distribuição com confirmação ainda
+  não conectada; atualizar manualmente pelo instalador quando disponibilizado.
+- Algumas janelas suspensas (ex.: brush do Photoshop) podem não aparecer na captura.
+  Investigação ainda pendente; não anunciada como corrigida.
+- Testes em TV, monitores com DPI misto e uso prolongado continuam necessários.
+
+Nenhum envio ao GitHub nesta etapa. Preservar 0.1.11 LTS e 0.1.14 Beta.

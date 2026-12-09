@@ -33,6 +33,8 @@ public partial class App : Application
         // Load settings
         var settings = Settings.AppSettings.Load();
         SettingsService.Initialize(settings);
+        AppearanceService.Apply();
+        InterfaceFeedback.Initialize();
 
         // CRITICAL: Catch all unhandled exceptions so we don't crash silently
         DispatcherUnhandledException += OnDispatcherUnhandledException;

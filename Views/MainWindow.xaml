@@ -7,11 +7,11 @@
         xmlns:models="clr-namespace:PresentationApp.Models"
         xmlns:iconPacks="clr-namespace:MahApps.Metro.IconPacks;assembly=MahApps.Metro.IconPacks.Lucide"
         Title="Contracena"
-        Icon="pack://application:,,,/Assets/HandLogo.ico"
+        Icon="pack://application:,,,/Assets/ContracenaLogo.ico"
         Height="700" Width="1100"
         MinHeight="500" MinWidth="800"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource BgBaseBrush}"
+        Background="{DynamicResource BgBaseBrush}"
         FontFamily="{StaticResource FontBody}"
         TextOptions.TextFormattingMode="Display"
         TextOptions.TextRenderingMode="ClearType"
@@ -21,17 +21,7 @@
         <vm:MainViewModel/>
     </Window.DataContext>
 
-    <Window.InputBindings>
-        <KeyBinding Key="D1" Modifiers="Control" Command="{Binding SelectSceneByIndexCommand}" CommandParameter="0"/>
-        <KeyBinding Key="D2" Modifiers="Control" Command="{Binding SelectSceneByIndexCommand}" CommandParameter="1"/>
-        <KeyBinding Key="D3" Modifiers="Control" Command="{Binding SelectSceneByIndexCommand}" CommandParameter="2"/>
-        <KeyBinding Key="D4" Modifiers="Control" Command="{Binding SelectSceneByIndexCommand}" CommandParameter="3"/>
-        <KeyBinding Key="D5" Modifiers="Control" Command="{Binding SelectSceneByIndexCommand}" CommandParameter="4"/>
-        <KeyBinding Key="F8" Command="{Binding ToggleFreezeCommand}"/>
-        <KeyBinding Key="F9" Command="{Binding ToggleSpotlightCommand}"/>
-        <KeyBinding Key="F10" Command="{Binding ToggleAnnotationCommand}"/>
-        <KeyBinding Key="Escape" Command="{Binding CancelToolCommand}"/>
-    </Window.InputBindings>
+
 
     <Grid x:Name="RootGrid">
         <Grid.RowDefinitions>
@@ -41,8 +31,12 @@
         </Grid.RowDefinitions>
 
         <!-- =============== HEADER =============== -->
-        <Border Grid.Row="0" Background="{StaticResource SurfaceBrush}" Padding="20,16">
-            <Grid>
+        <Border x:Name="NormalHeader" Grid.Row="0" Background="{DynamicResource SurfaceBrush}" Padding="20,16">
+            <Grid x:Name="HeaderGrid" SizeChanged="HeaderGrid_SizeChanged">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
@@ -50,22 +44,21 @@
                 </Grid.ColumnDefinitions>
 
                 <!-- Logo + title block -->
-                <StackPanel Grid.Column="0" Orientation="Vertical">
-                    <StackPanel Orientation="Horizontal">
-                        <Image Source="pack://application:,,,/Assets/HandLogo.png"
-                               Width="24" Height="24"
-                               Stretch="Uniform"
-                               VerticalAlignment="Center"
-                               Margin="0,0,8,0"/>
+                <StackPanel x:Name="BrandBlock" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Image Source="pack://application:,,,/Assets/ContracenaLogo.png"
+                           Width="44" Height="44"
+                           Stretch="Uniform"
+                           VerticalAlignment="Center"
+                           Margin="0,0,12,0"/>
+                    <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="Contracena" Style="{StaticResource TitleStyle}"/>
+                        <TextBlock Text="Um controle preciso para guiar o olhar da sua apresentação."
+                                   Style="{StaticResource SubtitleStyle}" Margin="0,2,0,0"/>
                     </StackPanel>
-                    <TextBlock Text="Um controle preciso para guiar o olhar da sua apresentação."
-                               Style="{StaticResource SubtitleStyle}"
-                               Margin="32,2,0,0"/>
                 </StackPanel>
 
                 <!-- Status pills — show all four, current state gets a colored border -->
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,20,0">
+                <StackPanel x:Name="StatusPanel" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,20,0">
                     <Border Style="{StaticResource StatusPillBorderStyle}"
                             Margin="0,0,8,0"
                             BorderBrush="{Binding IsLiveActive, Converter={StaticResource StatusBorderBrushConverter}, ConverterParameter=#34D399}">
@@ -105,9 +98,9 @@
                     <Border Style="{StaticResource StatusPillBorderStyle}"
                             BorderBrush="{Binding IsIdleActive, Converter={StaticResource StatusBorderBrushConverter}, ConverterParameter=#9BA0A8}">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Ellipse Width="9" Height="9" Fill="{StaticResource TextTertiaryBrush}"
+                            <Ellipse Width="9" Height="9" Fill="{DynamicResource TextTertiaryBrush}"
                                      VerticalAlignment="Center" Margin="0,0,8,0"/>
-                            <TextBlock Text="Nao iniciada"
+                            <TextBlock Text="Não iniciada"
                                        Foreground="{Binding IsIdleActive, Converter={StaticResource StatusTextBrushConverter}}"
                                        FontSize="14" FontWeight="SemiBold"
                                        VerticalAlignment="Center"/>
@@ -118,18 +111,18 @@
                 <!-- Open presentation button -->
                 <Button Grid.Column="2"
                         Style="{StaticResource PrimaryButtonStyle}"
-                        Command="{Binding OpenPresentationWindowCommand}">
+                        Command="{Binding TogglePresentationCommand}">
                     <StackPanel Orientation="Horizontal">
                         <iconPacks:PackIconLucide Kind="Play" Width="16" Height="16"
                                                    Margin="0,0,8,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="Iniciar transmissao" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding PresentationButtonText}" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
             </Grid>
         </Border>
 
         <!-- =============== MAIN CONTENT =============== -->
-        <Grid Grid.Row="1" Margin="20">
+        <Grid x:Name="WorkspaceGrid" SizeChanged="Workspace_SizeChanged" Grid.Row="1" Margin="20">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="280"/>
                 <ColumnDefinition Width="*"/>
@@ -137,15 +130,16 @@
             </Grid.ColumnDefinitions>
 
             <!-- ============== LEFT PANEL - CENAS ============== -->
-            <Border Grid.Column="0" Style="{StaticResource CardStyle}">
-                <Grid>
+            <Border x:Name="NormalScenesPanel" Grid.Column="0" Style="{StaticResource CardStyle}">
+                <ScrollViewer x:Name="ScenePanelScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <Grid Height="{Binding ViewportHeight, ElementName=ScenePanelScroll}" MinHeight="420">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <TextBlock Grid.Row="0" Text="CENAS" Style="{StaticResource HeadingStyle}"/>
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="CENAS" Style="{StaticResource HeadingStyle}" VerticalAlignment="Center" Margin="0"/><Button Content="?" Click="ScenesHelp_Click" ToolTip="Ajuda das cenas" AutomationProperties.Name="Ajuda das cenas" Style="{StaticResource SecondaryButtonStyle}" Width="24" Height="24" Padding="0" HorizontalContentAlignment="Center" Margin="7,0,0,0"/></StackPanel>
 
                     <ListBox x:Name="ScenesListBox"
                              Grid.Row="1"
@@ -181,10 +175,10 @@
                                     </Border>
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding Name}"
-                                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}"
                                                    FontSize="13" FontWeight="Medium"/>
                                         <TextBlock Text="{Binding Sources.Count, StringFormat='{}{0} fontes'}"
-                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
                                                    FontSize="11" Margin="0,2,0,0"/>
                                     </StackPanel>
                                     <Button Grid.Column="2"
@@ -198,16 +192,16 @@
                                             CommandParameter="{Binding}">
                                         <Button.Template>
                                             <ControlTemplate TargetType="Button">
-                                                <Border Background="{TemplateBinding Background}"
+                                                <Border x:Name="MenuSurface" Background="{TemplateBinding Background}"
                                                         CornerRadius="8">
                                                     <ContentPresenter HorizontalAlignment="Center"
                                                                       VerticalAlignment="Center"/>
                                                 </Border>
-                                            </ControlTemplate>
+                                            <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="MenuSurface" Property="Background" Value="{DynamicResource SurfaceHoverBrush}"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="MenuSurface" Property="Opacity" Value="0.6"/></Trigger></ControlTemplate.Triggers></ControlTemplate>
                                         </Button.Template>
                                         <iconPacks:PackIconLucide Kind="EllipsisVertical"
                                                                    Width="16" Height="16"
-                                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}"
                                                                    VerticalAlignment="Center"/>
                                     </Button>
                                 </Grid>
@@ -216,7 +210,9 @@
                     </ListBox>
 
                     <!-- Scene actions -->
-                    <Grid Grid.Row="2" Margin="0,12,0,0">
+                    <StackPanel Grid.Row="2" Margin="0,12,0,0">
+                        <local:SceneTransitionControls/>
+                    <Grid Margin="0,12,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="*"/>
@@ -226,11 +222,11 @@
                                 Command="{Binding AddSceneCommand}" Margin="0,0,4,0">
                             <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
                                 <iconPacks:PackIconLucide Kind="Plus" Width="16" Height="16"
-                                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}"
                                                            HorizontalAlignment="Center"/>
                                 <TextBlock Text="Criar" FontSize="11" Margin="0,4,0,0"
                                            HorizontalAlignment="Center"
-                                           Foreground="{StaticResource TextSecondaryBrush}"/>
+                                           Foreground="{DynamicResource TextSecondaryBrush}"/>
                             </StackPanel>
                         </Button>
                         <Button Grid.Column="1" Style="{StaticResource SceneActionButtonStyle}"
@@ -241,7 +237,7 @@
                                                            HorizontalAlignment="Center"/>
                                 <TextBlock Text="Adicionar" FontSize="11" Margin="0,4,0,0"
                                            HorizontalAlignment="Center"
-                                           Foreground="{StaticResource TextSecondaryBrush}"/>
+                                           Foreground="{DynamicResource TextSecondaryBrush}"/>
                             </StackPanel>
                         </Button>
                         <Button Grid.Column="2" Style="{StaticResource SceneActionButtonStyle}"
@@ -252,15 +248,17 @@
                                                            HorizontalAlignment="Center"/>
                                 <TextBlock Text="Excluir" FontSize="11" Margin="0,4,0,0"
                                            HorizontalAlignment="Center"
-                                           Foreground="{StaticResource TextSecondaryBrush}"/>
+                                           Foreground="{DynamicResource TextSecondaryBrush}"/>
                             </StackPanel>
                         </Button>
                     </Grid>
+                    </StackPanel>
                 </Grid>
+                </ScrollViewer>
             </Border>
 
             <!-- ============== CENTER PANEL - PREVIEW ============== -->
-            <Border Grid.Column="1" Style="{StaticResource CardStyle}" Margin="16,0">
+            <Border x:Name="PreviewPanel" Grid.Column="1" Style="{StaticResource CardStyle}" Margin="16,0">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -268,17 +266,17 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <TextBlock Grid.Row="0" Text="PREVIEW" Style="{StaticResource HeadingStyle}"/>
+                    <StackPanel x:Name="PreviewHeader" Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10"><TextBlock x:Name="PreviewHeading" Text="PREVIEW" Style="{StaticResource HeadingStyle}" VerticalAlignment="Center" Margin="0"/><Button x:Name="PreviewHelpButton" Content="?" Click="PreviewHelp_Click" ToolTip="Ajuda do preview" AutomationProperties.Name="Ajuda do preview" Style="{StaticResource SecondaryButtonStyle}" Width="24" Height="24" Padding="0" HorizontalContentAlignment="Center" Margin="7,0,0,0"/></StackPanel>
 
                     <Border Grid.Row="1" Background="#0A0B0E" CornerRadius="8" ClipToBounds="True">
                         <local:PreviewCanvas DataContext="{Binding SelectedScene}" x:Name="PreviewCanvas"/>
                     </Border>
 
                     <!-- Selected source properties -->
-                    <Border Grid.Row="2"
-                            Background="{StaticResource SurfaceBrush}"
+                    <Border x:Name="SourcePropertiesPanel" Grid.Row="2"
+                            Background="{DynamicResource SurfaceBrush}"
                             Padding="12" Margin="0,12,0,0" CornerRadius="8"
-                            BorderBrush="{StaticResource BorderSubtleBrush}"
+                            BorderBrush="{DynamicResource BorderSubtleBrush}"
                             BorderThickness="1"
                             Visibility="{Binding SelectedScene.SelectedSource, Converter={StaticResource NullToVisibilityConverter}}">
                         <Grid>
@@ -290,16 +288,16 @@
                             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock Text="X:" Style="{StaticResource CaptionStyle}" Margin="0,0,4,0" VerticalAlignment="Center"/>
                                 <TextBlock Text="{Binding SelectedScene.SelectedSource.LayoutBounds.X, StringFormat=F0}"
-                                           Width="45" VerticalAlignment="Center" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                           Width="45" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}"/>
                                 <TextBlock Text="Y:" Style="{StaticResource CaptionStyle}" Margin="12,0,4,0" VerticalAlignment="Center"/>
                                 <TextBlock Text="{Binding SelectedScene.SelectedSource.LayoutBounds.Y, StringFormat=F0}"
-                                           Width="45" VerticalAlignment="Center" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                           Width="45" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}"/>
                                 <TextBlock Text="L:" Style="{StaticResource CaptionStyle}" Margin="12,0,4,0" VerticalAlignment="Center"/>
                                 <TextBlock Text="{Binding SelectedScene.SelectedSource.LayoutBounds.Width, StringFormat=F0}"
-                                           Width="55" VerticalAlignment="Center" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                           Width="55" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}"/>
                                 <TextBlock Text="A:" Style="{StaticResource CaptionStyle}" Margin="12,0,4,0" VerticalAlignment="Center"/>
                                 <TextBlock Text="{Binding SelectedScene.SelectedSource.LayoutBounds.Height, StringFormat=F0}"
-                                           Width="55" VerticalAlignment="Center" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                           Width="55" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}"/>
                             </StackPanel>
 
                             <StackPanel Grid.Column="1" Orientation="Horizontal">
@@ -340,16 +338,66 @@
             </Border>
 
             <!-- ============== RIGHT PANEL - FERRAMENTAS ============== -->
-            <Border Grid.Column="2" Style="{StaticResource CardStyle}">
+            <Border x:Name="NormalToolsPanel" Grid.Column="2" Style="{StaticResource CardStyle}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
 
-                    <TextBlock Grid.Row="0" Text="FERRAMENTAS" Style="{StaticResource HeadingStyle}"/>
+                    <StackPanel Grid.Row="0" Orientation="Horizontal"><TextBlock Text="FERRAMENTAS" Style="{StaticResource HeadingStyle}" VerticalAlignment="Center" Margin="0"/><Button Content="?" HorizontalContentAlignment="Center" ToolTip="Ajuda das ferramentas" AutomationProperties.Name="Ajuda das ferramentas" Click="ToolsHelp_Click" Width="28" Height="28" Style="{StaticResource SecondaryButtonStyle}" Padding="0" Margin="7,0,0,0"/></StackPanel>
 
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer x:Name="ToolsScroll" Grid.Row="1" Background="Transparent" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <ScrollViewer.Resources>
+                            <!-- Thin track with no arrow buttons. It fades in when the tools area is in use. -->
+                            <Style TargetType="{x:Type ScrollBar}">
+                                <Setter Property="Width" Value="9"/>
+                                <Setter Property="Opacity" Value="0"/>
+                                <Setter Property="IsHitTestVisible" Value="False"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="{x:Type ScrollBar}">
+                                            <Grid Width="9" Background="Transparent">
+                                                <Track x:Name="PART_Track" IsDirectionReversed="True"
+                                                       Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
+                                                       Value="{TemplateBinding Value}" ViewportSize="{TemplateBinding ViewportSize}">
+                                                    <Track.DecreaseRepeatButton>
+                                                        <RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False"/>
+                                                    </Track.DecreaseRepeatButton>
+                                                    <Track.Thumb>
+                                                        <Thumb Width="6" MinHeight="26" Background="{DynamicResource TextSecondaryBrush}">
+                                                            <Thumb.Template>
+                                                                <ControlTemplate TargetType="{x:Type Thumb}">
+                                                                    <Border Background="{TemplateBinding Background}" CornerRadius="3"/>
+                                                                </ControlTemplate>
+                                                            </Thumb.Template>
+                                                        </Thumb>
+                                                    </Track.Thumb>
+                                                    <Track.IncreaseRepeatButton>
+                                                        <RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False"/>
+                                                    </Track.IncreaseRepeatButton>
+                                                </Track>
+                                            </Grid>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType={x:Type ScrollViewer}}}" Value="True">
+                                        <Setter Property="IsHitTestVisible" Value="True"/>
+                                        <DataTrigger.EnterActions>
+                                            <BeginStoryboard>
+                                                <Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="0.85" Duration="0:0:0.16"/></Storyboard>
+                                            </BeginStoryboard>
+                                        </DataTrigger.EnterActions>
+                                        <DataTrigger.ExitActions>
+                                            <BeginStoryboard>
+                                                <Storyboard><DoubleAnimation Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.22"/></Storyboard>
+                                            </BeginStoryboard>
+                                        </DataTrigger.ExitActions>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ScrollViewer.Resources>
                         <StackPanel>
                             <!-- Freeze -->
                             <Button Style="{StaticResource ToolButtonStyle}"
@@ -379,6 +427,18 @@
                                 </StackPanel>
                             </Button>
 
+                            <Button Style="{StaticResource ToolButtonStyle}"
+                                    Command="{Binding ToggleCursorHighlightCommand}"
+                                    ToolTip="Destaca o mouse na fonte capturada e indica cliques. Desative pelo mesmo botão."
+                                    HorizontalAlignment="Stretch" Margin="0,0,0,8"
+                                    Background="{Binding IsCursorHighlightActive, Converter={StaticResource BoolToActiveBrushConverter}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <iconPacks:PackIconLucide Kind="MousePointer" Width="18" Height="18"
+                                        Foreground="{StaticResource WarningBrush}" Margin="0,0,12,0"/>
+                                    <TextBlock Text="Cursor" VerticalAlignment="Center"
+                                        Foreground="{Binding IsCursorHighlightActive, Converter={StaticResource BoolToActiveForegroundConverter}}"/>
+                                </StackPanel>
+                            </Button>
                             <!-- Spotlight -->
                             <Button Style="{StaticResource ToolButtonStyle}"
                                     Command="{Binding ToggleSpotlightCommand}"
@@ -402,13 +462,13 @@
                                     <iconPacks:PackIconLucide Kind="Pencil" Width="18" Height="18"
                                                                Foreground="{StaticResource AccentPurpleBrush}"
                                                                VerticalAlignment="Center" Margin="0,0,12,0"/>
-                                    <TextBlock Text="Anotacao" VerticalAlignment="Center"
+                                    <TextBlock Text="Anotação" VerticalAlignment="Center"
                                                Foreground="{Binding IsAnnotationActive, Converter={StaticResource BoolToActiveForegroundConverter}}"/>
                                 </StackPanel>
                             </Button>
 
                             <!-- Annotation tools -->
-                            <TextBlock Text="DESENHO" Style="{StaticResource HeadingStyle}" Margin="0,8,0,12"/>
+                            <StackPanel Margin="0,8,0,12"><TextBlock Text="DESENHO" Style="{StaticResource HeadingStyle}" Margin="0,0,0,12"/>
                             <UniformGrid Rows="1" Columns="4" Margin="0,0,0,12">
                                 <Button Style="{StaticResource IconButtonStyle}" Margin="0,0,4,0"
                                         Command="{Binding SelectAnnotationToolCommand}" CommandParameter="Pen"
@@ -440,86 +500,7 @@
                                 </Button>
                             </UniformGrid>
 
-                            <TextBlock Text="ESPESSURA" Style="{StaticResource HeadingStyle}" Margin="0,4,0,8"/>
-                            <Grid Margin="0,0,0,12">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <Slider Grid.Column="0"
-                                        Minimum="1" Maximum="14"
-                                        Value="{Binding AnnotationThickness}"
-                                        TickFrequency="1"
-                                        IsSnapToTickEnabled="True"
-                                        VerticalAlignment="Center"
-                                        Foreground="{StaticResource AccentPrimaryBrush}"
-                                        ToolTip="Espessura do traco"/>
-                                <TextBlock Grid.Column="1"
-                                           Text="{Binding AnnotationThicknessText}"
-                                           Width="38"
-                                           TextAlignment="Right"
-                                           VerticalAlignment="Center"
-                                           Margin="8,0,0,0"
-                                           Foreground="{StaticResource TextSecondaryBrush}"/>
-                            </Grid>
-
-                            <TextBlock Text="COR" Style="{StaticResource HeadingStyle}" Margin="0,4,0,12"/>
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                                <Button Style="{StaticResource ColorButtonStyle}" Margin="0,0,6,0"
-                                        Command="{Binding SelectAnnotationColorCommand}" CommandParameter="#EF4444"
-                                        ToolTip="Vermelho"
-                                        Background="#EF4444"
-                                        BorderBrush="{Binding IsRedColorActive, Converter={StaticResource ToolActiveColorConverter}}">
-                                    <iconPacks:PackIconLucide Kind="Check" Width="18" Height="18"
-                                                               Foreground="White"
-                                                               Visibility="{Binding IsRedColorActive, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                                </Button>
-                                <Button Style="{StaticResource ColorButtonStyle}" Margin="0,0,6,0"
-                                        Command="{Binding SelectAnnotationColorCommand}" CommandParameter="#FACC15"
-                                        ToolTip="Amarelo"
-                                        Background="#FACC15"
-                                        BorderBrush="{Binding IsYellowColorActive, Converter={StaticResource ToolActiveColorConverter}}">
-                                    <iconPacks:PackIconLucide Kind="Check" Width="18" Height="18"
-                                                               Foreground="#111318"
-                                                               Visibility="{Binding IsYellowColorActive, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                                </Button>
-                                <Button Style="{StaticResource ColorButtonStyle}" Margin="0,0,6,0"
-                                        Command="{Binding SelectAnnotationColorCommand}" CommandParameter="#22C55E"
-                                        ToolTip="Verde"
-                                        Background="#22C55E"
-                                        BorderBrush="{Binding IsGreenColorActive, Converter={StaticResource ToolActiveColorConverter}}">
-                                    <iconPacks:PackIconLucide Kind="Check" Width="18" Height="18"
-                                                               Foreground="White"
-                                                               Visibility="{Binding IsGreenColorActive, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                                </Button>
-                                <Button Style="{StaticResource ColorButtonStyle}" Margin="0,0,6,0"
-                                        Command="{Binding SelectAnnotationColorCommand}" CommandParameter="#38BDF8"
-                                        ToolTip="Azul"
-                                        Background="#38BDF8"
-                                        BorderBrush="{Binding IsBlueColorActive, Converter={StaticResource ToolActiveColorConverter}}">
-                                    <iconPacks:PackIconLucide Kind="Check" Width="18" Height="18"
-                                                               Foreground="#111318"
-                                                               Visibility="{Binding IsBlueColorActive, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                                </Button>
-                                <Button Style="{StaticResource ColorButtonStyle}" Margin="0,0,6,0"
-                                        Command="{Binding SelectAnnotationColorCommand}" CommandParameter="#EC4899"
-                                        ToolTip="Rosa"
-                                        Background="#EC4899"
-                                        BorderBrush="{Binding IsPinkColorActive, Converter={StaticResource ToolActiveColorConverter}}">
-                                    <iconPacks:PackIconLucide Kind="Check" Width="18" Height="18"
-                                                               Foreground="White"
-                                                               Visibility="{Binding IsPinkColorActive, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                                </Button>
-                                <Button Style="{StaticResource ColorButtonStyle}" Margin="0"
-                                        Command="{Binding SelectAnnotationColorCommand}" CommandParameter="#FFFFFF"
-                                        ToolTip="Branco"
-                                        Background="#FFFFFF"
-                                        BorderBrush="{Binding IsWhiteColorActive, Converter={StaticResource ToolActiveColorConverter}}">
-                                    <iconPacks:PackIconLucide Kind="Check" Width="18" Height="18"
-                                                               Foreground="#111318"
-                                                               Visibility="{Binding IsWhiteColorActive, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                                </Button>
-                            </StackPanel>
+                            <local:AnnotationStyleControls/>
 
                             <!-- Ink Lifetime -->
                             <TextBlock Text="TEMPO DA TINTA" Style="{StaticResource HeadingStyle}" Margin="0,0,0,8"/>
@@ -554,6 +535,7 @@
                                 </Button>
                             </UniformGrid>
 
+</StackPanel>
                             <!-- Clear -->
                             <Button Style="{StaticResource DangerButtonStyle}"
                                     Command="{Binding ClearAnnotationsCommand}"
@@ -567,13 +549,13 @@
                             </Button>
 
                             <!-- Divider -->
-                            <Border Height="1" Background="{StaticResource BorderSubtleBrush}" Margin="0,16"/>
+                            <Border Height="1" Background="{DynamicResource BorderSubtleBrush}" Margin="0,16"/>
 
                             <!-- Capture Scale -->
                             <TextBlock Text="QUALIDADE DE CAPTURA" Style="{StaticResource HeadingStyle}" Margin="0,0,0,8"/>
                             <StackPanel Orientation="Horizontal"
                                         HorizontalAlignment="Center"
-                                        Margin="0,0,0,4">
+                                        Margin="0,0,0,16">
                                 <Button Style="{StaticResource StarRatingButtonStyle}"
                                         Command="{Binding SelectCaptureQualityCommand}" CommandParameter="25"
                                         ToolTip="25%">
@@ -607,14 +589,74 @@
                                     </Viewbox>
                                 </Button>
                             </StackPanel>
+
                         </StackPanel>
                     </ScrollViewer>
                 </Grid>
             </Border>
+<GridSplitter x:Name="ScenesSplitter" Grid.Column="0" Width="6" HorizontalAlignment="Right" VerticalAlignment="Stretch" ResizeDirection="Columns" ResizeBehavior="CurrentAndNext" Background="Transparent" Cursor="SizeWE" ToolTip="Ajustar painel de cenas" DragCompleted="PanelResize_Completed"/>
+<GridSplitter x:Name="ToolsSplitter" Grid.Column="2" Width="6" HorizontalAlignment="Left" VerticalAlignment="Stretch" ResizeDirection="Columns" ResizeBehavior="PreviousAndCurrent" Background="Transparent" Cursor="SizeWE" ToolTip="Ajustar painel de ferramentas" DragCompleted="PanelResize_Completed"/>
+            <Border x:Name="CompactPanel" Grid.Column="2" Visibility="Collapsed"
+                    Background="{DynamicResource SurfaceBrush}" CornerRadius="12" Padding="8">
+                <DockPanel LastChildFill="True">
+                    <StackPanel DockPanel.Dock="Top">
+                        <Button Content="Voltar · Esc" Click="TogglePresentationMode_Click"
+                                Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,0,8"/>
+
+                        <TextBlock Text="{Binding ActiveStatusText}" Foreground="{Binding ActiveStatusTextColor}"
+                                   HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                    </StackPanel>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel>
+                            <TextBlock Text="FERRAMENTAS" Style="{StaticResource HeadingStyle}" Margin="0,0,0,8"/>
+                            <UniformGrid Columns="3">
+<Button Style="{StaticResource IconButtonStyle}" Width="42" Height="40" Margin="1,2" Command="{Binding ToggleFreezeCommand}" ToolTip="Congelar / descongelar" Background="{Binding IsFrozenActive, Converter={StaticResource BoolToActiveBrushConverter}}"><iconPacks:PackIconLucide Kind="Snowflake" Width="18" Height="18"/></Button>
+<Button Style="{StaticResource IconButtonStyle}" Width="42" Height="40" Margin="1,2" Command="{Binding HidePresentationCommand}" ToolTip="Ocultar / exibir" Background="{Binding IsHiddenActive, Converter={StaticResource BoolToActiveBrushConverter}}"><iconPacks:PackIconLucide Kind="EyeOff" Width="18" Height="18"/></Button>
+<Button Style="{StaticResource IconButtonStyle}" Width="42" Height="40" Margin="1,2" Command="{Binding ToggleSpotlightCommand}" ToolTip="Spotlight" Background="{Binding IsSpotlightActive, Converter={StaticResource BoolToActiveBrushConverter}}"><iconPacks:PackIconLucide Kind="Lightbulb" Width="18" Height="18"/></Button>
+<Button Style="{StaticResource IconButtonStyle}" Width="42" Height="40" Margin="1,2" Command="{Binding ToggleAnnotationCommand}" ToolTip="Anotações" Background="{Binding IsAnnotationActive, Converter={StaticResource BoolToActiveBrushConverter}}"><iconPacks:PackIconLucide Kind="Pencil" Width="18" Height="18"/></Button>
+<Button Style="{StaticResource IconButtonStyle}" Width="42" Height="40" Margin="1,2" Command="{Binding ToggleCursorHighlightCommand}" ToolTip="Cursor" Background="{Binding IsCursorHighlightActive, Converter={StaticResource BoolToActiveBrushConverter}}"><iconPacks:PackIconLucide Kind="MousePointer" Width="18" Height="18"/></Button>
+<Button Style="{StaticResource IconButtonStyle}" Width="42" Height="40" Margin="1,2" Command="{Binding ClearAnnotationsCommand}" ToolTip="Limpar anotações"><iconPacks:PackIconLucide Kind="Eraser" Width="18" Height="18"/></Button>
+
+                            </UniformGrid>
+                            <TextBlock Text="DESENHO" Style="{StaticResource HeadingStyle}" Margin="0,12,0,8"/>
+                            <UniformGrid Columns="4">
+<Button Style="{StaticResource IconButtonStyle}" Width="34" Height="36" Margin="1" Command="{Binding SelectAnnotationToolCommand}" CommandParameter="Pen" ToolTip="Caneta" Background="{Binding IsPenToolActive, Converter={StaticResource BoolToActiveBrushConverter}}"><iconPacks:PackIconLucide Kind="Pencil" Width="17" Height="17"/></Button>
+<Button Style="{StaticResource IconButtonStyle}" Width="34" Height="36" Margin="1" Command="{Binding SelectAnnotationToolCommand}" CommandParameter="Arrow" ToolTip="Flecha" Background="{Binding IsArrowToolActive, Converter={StaticResource BoolToActiveBrushConverter}}"><iconPacks:PackIconLucide Kind="ArrowUpRight" Width="17" Height="17"/></Button>
+<Button Style="{StaticResource IconButtonStyle}" Width="34" Height="36" Margin="1" Command="{Binding SelectAnnotationToolCommand}" CommandParameter="Circle" ToolTip="Círculo" Background="{Binding IsCircleToolActive, Converter={StaticResource BoolToActiveBrushConverter}}"><iconPacks:PackIconLucide Kind="Circle" Width="17" Height="17"/></Button>
+<Button Style="{StaticResource IconButtonStyle}" Width="34" Height="36" Margin="1" Command="{Binding SelectAnnotationToolCommand}" CommandParameter="Rectangle" ToolTip="Retângulo" Background="{Binding IsRectangleToolActive, Converter={StaticResource BoolToActiveBrushConverter}}"><iconPacks:PackIconLucide Kind="Square" Width="17" Height="17"/></Button>
+
+                            </UniformGrid>
+                            <Expander x:Name="CompactAnnotationOptions" Header="Cor e espessura" IsExpanded="True" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,12,0,8" ToolTip="Abrir ou recolher cor e espessura"><local:AnnotationStyleControls x:Name="CompactAnnotationStyle" Margin="0,8,0,0"/></Expander>
+                            <TextBlock Text="TEMPO DA TINTA" Style="{StaticResource HeadingStyle}" Margin="0,0,0,6"/>
+                            <UniformGrid Columns="4">
+<Button Style="{StaticResource OptionChipButtonStyle}" Padding="2" Width="34" MinWidth="0" Margin="1" Command="{Binding SelectInkLifetimeCommand}" CommandParameter="3 segundos" ToolTip="3 segundos" Content="3s" Background="{Binding IsInk3SecondsActive, Converter={StaticResource BoolToActiveBrushConverter}}"/>
+<Button Style="{StaticResource OptionChipButtonStyle}" Padding="2" Width="34" MinWidth="0" Margin="1" Command="{Binding SelectInkLifetimeCommand}" CommandParameter="5 segundos" ToolTip="5 segundos" Content="5s" Background="{Binding IsInk5SecondsActive, Converter={StaticResource BoolToActiveBrushConverter}}"/>
+<Button Style="{StaticResource OptionChipButtonStyle}" Padding="2" Width="34" MinWidth="0" Margin="1" Command="{Binding SelectInkLifetimeCommand}" CommandParameter="10 segundos" ToolTip="10 segundos" Content="10s" Background="{Binding IsInk10SecondsActive, Converter={StaticResource BoolToActiveBrushConverter}}"/>
+<Button Style="{StaticResource OptionChipButtonStyle}" Padding="2" Width="34" MinWidth="0" Margin="1" Command="{Binding SelectInkLifetimeCommand}" CommandParameter="Permanente" ToolTip="Permanente" Content="∞" Background="{Binding IsInkPermanentActive, Converter={StaticResource BoolToActiveBrushConverter}}"/>
+
+                            </UniformGrid>
+
+                            <TextBlock Text="CENAS" Style="{StaticResource HeadingStyle}" Margin="0,12,0,6"/>
+                            <ListBox x:Name="CompactScenesList" ItemsSource="{Binding Scenes}"
+                                     SelectedItem="{Binding SelectedScene, Mode=TwoWay}"
+                                     Background="Transparent" BorderThickness="0"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     ItemContainerStyle="{StaticResource SceneListBoxItemStyle}">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Name}" ToolTip="{Binding Name}"
+                                                   TextTrimming="CharacterEllipsis" FontSize="12"/>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
         </Grid>
 
         <!-- =============== FOOTER =============== -->
-        <Border Grid.Row="2" Background="{StaticResource SurfaceBrush}" Padding="20,10">
+        <Border x:Name="NormalFooter" Grid.Row="2" Background="{DynamicResource SurfaceBrush}" Padding="20,10">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -624,14 +666,23 @@
                 <TextBlock Grid.Column="0" Style="{StaticResource CaptionStyle}">
                     <Run Text="Fontes: "/>
                     <Run Text="{Binding CurrentSourcesText, Mode=OneWay}"
-                         Foreground="{StaticResource TextPrimaryBrush}"/>
+                         Foreground="{DynamicResource TextPrimaryBrush}"/>
                 </TextBlock>
 
-                <TextBlock Grid.Column="1" Style="{StaticResource CaptionStyle}"
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button x:Name="SettingsIconButton" Click="OpenSettings_Click" ToolTip="Configurações" AutomationProperties.Name="Configurações" Style="{StaticResource IconButtonStyle}" Margin="0,0,8,0">
+                        <iconPacks:PackIconLucide Kind="Settings" Width="20" Height="20"/>
+                    </Button>
+                    <Button x:Name="PresentationModeIconButton" Click="TogglePresentationMode_Click" ToolTip="Modo apresentação" AutomationProperties.Name="Modo apresentação" Style="{StaticResource IconButtonStyle}">
+                        <iconPacks:PackIconLucide Kind="Maximize" Width="20" Height="20"/>
+                    </Button>
+                </StackPanel>
+                <TextBlock Visibility="Collapsed" Grid.Column="1" Style="{StaticResource CaptionStyle}"
                            Text="Ctrl+1-5 cenas | F8 freeze | F10 anotacao | Esc cancelar"/>
             </Grid>
         </Border>
 
+        <Border x:Name="SceneDropMarker" Grid.RowSpan="3" Height="3" Width="200" Background="#A78BFA" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed" IsHitTestVisible="False" Panel.ZIndex="99"/>
         <Border x:Name="SceneDragPreviewCard"
                 Grid.RowSpan="3"
                 Panel.ZIndex="100"
@@ -676,18 +727,18 @@
                 </Border>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <TextBlock Text="{Binding Name}"
-                               Foreground="{StaticResource TextPrimaryBrush}"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
                                FontSize="13"
                                FontWeight="Medium"/>
                     <TextBlock Text="{Binding Sources.Count, StringFormat='{}{0} fontes'}"
-                               Foreground="{StaticResource TextSecondaryBrush}"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
                                FontSize="11"
                                Margin="0,2,0,0"/>
                 </StackPanel>
                 <iconPacks:PackIconLucide Grid.Column="2"
                                            Kind="GripVertical"
                                            Width="16" Height="16"
-                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
                                            VerticalAlignment="Center"/>
             </Grid>
         </Border>

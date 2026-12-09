@@ -1,0 +1,10 @@
+Contracena 0.1.15-rc.6 — teste local
+
+- Primeira cena nova: Cena 1. Cenas existentes preservadas.
+- Tamanho de interface Compacto, Intermediário ou Grande; Grande é o padrão.
+  Painéis e controles crescem juntos, preservando espaço mínimo do preview.
+- Ajuda contextual separada para Ferramentas, Cenas e Preview, com cartões,
+  ícones, cores e animação discreta.
+- Metadados de autor, empresa, copyright e pacote: Estúdio Pequeno Cavaleiro.
+
+Versão para testar localmente antes de qualquer publicação.

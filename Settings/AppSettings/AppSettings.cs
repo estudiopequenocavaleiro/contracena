@@ -35,8 +35,11 @@ public class AppSettings
         return new AppSettings();
     }
 
-    public void Save()
+    public void Save() => TrySave(out _);
+
+    public bool TrySave(out string? error)
     {
+        error = null;
         try
         {
             var directory = Path.GetDirectoryName(SettingsPath);
@@ -45,9 +48,12 @@ public class AppSettings
 
             var options = new JsonSerializerOptions { WriteIndented = true };
             var json = JsonSerializer.Serialize(this, options);
-            File.WriteAllText(SettingsPath, json);
+            var temporary = SettingsPath + ".tmp";
+            File.WriteAllText(temporary, json);
+            File.Move(temporary, SettingsPath, overwrite: true);
+            return true;
         }
-        catch { }
+        catch (Exception ex) { error = ex.Message; return false; }
     }
 }
 
@@ -72,4 +78,9 @@ public class GeneralSettings
     public bool StartMinimized { get; set; } = false;
     public bool MinimizeToTray { get; set; } = true;
     public string Theme { get; set; } = "Dark";
+    public string LayoutSize { get; set; } = "Large";
+    public double ScenePanelWidth { get; set; } = 280;
+    public double ToolsPanelWidth { get; set; } = 280;
+    public string CursorShape { get; set; } = "Circle";
+    public double CursorRadius { get; set; } = 24;
 }

@@ -27,6 +27,6 @@ public static class AnnotationState
 
     public static AnnotationType CurrentTool { get; set; } = AnnotationType.Pen;
     public static InkLifetime CurrentLifetime { get; set; } = InkLifetime.Permanent;
-    public static Color CurrentColor { get; set; } = Colors.Red;
+    public static Color CurrentColor { get; set; } = Color.FromRgb(0xEF, 0x44, 0x44);
     public static double CurrentThickness { get; set; } = 3.0;
 }

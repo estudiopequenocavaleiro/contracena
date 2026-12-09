@@ -4,7 +4,7 @@
         xmlns:dwm="clr-namespace:PresentationApp.Capture.DwmThumbnail"
         xmlns:local="clr-namespace:PresentationApp.Views"
         Title="Contracena - Transmissão"
-        Icon="pack://application:,,,/Assets/HandLogo.ico"
+        Icon="pack://application:,,,/Assets/ContracenaLogo.ico"
         AllowsTransparency="False"
         Background="Black"
         WindowStyle="None"

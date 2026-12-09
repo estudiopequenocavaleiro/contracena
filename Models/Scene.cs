@@ -66,7 +66,10 @@ public class Scene : INotifyPropertyChanged
         get => _selectedSource;
         set
         {
+            // Keep handles and selection border synchronized for every caller, including deselection.
+            if (_selectedSource != null) _selectedSource.IsSelected = false;
             _selectedSource = value;
+            foreach (var source in Sources) source.IsSelected = ReferenceEquals(source, value);
             OnPropertyChanged();
         }
     }

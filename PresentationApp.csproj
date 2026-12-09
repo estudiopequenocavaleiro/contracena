@@ -8,11 +8,14 @@
     <AssemblyName>Contracena</AssemblyName>
     <Version>0.1.0</Version>
     <Product>Contracena</Product>
-    <Authors>Endry</Authors>
-    <ApplicationIcon>Assets\HandLogo.ico</ApplicationIcon>
+    <Authors>Estúdio Pequeno Cavaleiro</Authors>
+    <Company>Estúdio Pequeno Cavaleiro</Company>
+    <Copyright>© Estúdio Pequeno Cavaleiro</Copyright>
+    <ApplicationIcon>Assets\ContracenaLogo.ico</ApplicationIcon>
     <StartupObject>PresentationApp.App</StartupObject>
     <UseWPF>true</UseWPF>
     <UseAppHost>false</UseAppHost>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Tests\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
@@ -20,10 +23,10 @@
     <Page Include="App.xaml" />
   </ItemGroup>
   <ItemGroup>
-    <None Remove="Assets\HandLogo.ico" />
-    <None Remove="Assets\HandLogo.png" />
-    <Resource Include="Assets\HandLogo.ico" />
-    <Resource Include="Assets\HandLogo.png" />
+    <None Remove="Assets\ContracenaLogo.ico" />
+    <None Remove="Assets\ContracenaLogo.png" />
+    <Resource Include="Assets\ContracenaLogo.ico" />
+    <Resource Include="Assets\ContracenaLogo.png" />
   </ItemGroup>
 
   <ItemGroup>

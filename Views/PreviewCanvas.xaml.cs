@@ -4,6 +4,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
+using System.Windows.Threading;
 using PresentationApp.Models;
 using PresentationApp.Services;
 using PresentationApp.Infrastructure.Logging;
@@ -31,17 +32,27 @@ public partial class PreviewCanvas : UserControl
     private string _resizeHandle = string.Empty;
     private SourceBase? _activeSource;
     private UIElement? _capturedElement;
+    private DispatcherTimer? _cursorSizeBadgeTimer;
 
     /// <summary>
     /// Whether spotlight (zoom) mode is active.
     /// When active, scroll wheel zooms and middle mouse pans the zoom position.
     /// </summary>
     public bool IsSpotlightActive { get; set; }
+    public bool IsSpotlightPreviewExpanded { get; private set; }
+    public void ToggleSpotlightPreview()
+    {
+        IsSpotlightPreviewExpanded = !IsSpotlightPreviewExpanded;
+        ApplyVisualZoom();
+    }
 
     public PreviewCanvas()
     {
         InitializeComponent();
         Focusable = true;
+        Loaded += (_, _) => { SpotlightState.Changed -= ApplyVisualZoom; SpotlightState.Changed += ApplyVisualZoom; ApplyVisualZoom(); };
+        Unloaded += (_, _) => SpotlightState.Changed -= ApplyVisualZoom;
+        SizeChanged += (_, _) => ApplyVisualZoom();
         PreviewKeyDown += OnPreviewKeyDown;
 
         // Inicializar AnnotationOverlay
@@ -71,7 +82,7 @@ public partial class PreviewCanvas : UserControl
         if (e.MiddleButton == MouseButtonState.Pressed && IsSpotlightActive && SpotlightState.ZoomLevel > 1.0)
         {
             _isPanning = true;
-            _lastPanPosition = e.GetPosition(SourcesItemsControl);
+            _lastPanPosition = e.GetPosition(RootGrid);
             CaptureMouse();
             e.Handled = true;
         }
@@ -96,103 +107,60 @@ public partial class PreviewCanvas : UserControl
 
     private void OnPreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
+        if (CursorHighlightState.ResizeWithWheel(e.Delta, Keyboard.Modifiers))
+        {
+            CursorSizeText.Text = $"Cursor: {SettingsService.Current.General.CursorRadius:0} px";
+            CursorSizeBadge.Visibility = Visibility.Visible;
+            _cursorSizeBadgeTimer ??= new DispatcherTimer(TimeSpan.FromMilliseconds(1000), DispatcherPriority.Normal,
+                (_, _) => { CursorSizeBadge.Visibility = Visibility.Collapsed; _cursorSizeBadgeTimer?.Stop(); }, Dispatcher);
+            _cursorSizeBadgeTimer.Stop();
+            _cursorSizeBadgeTimer.Start();
+            e.Handled = true;
+            return;
+        }
         if (!IsSpotlightActive) return;
 
-        // Mouse position in canvas (1920x1080) coordinates
-        var canvasMouse = GetCanvasPoint(e);
-        double canvasMouseX = canvasMouse.X;
-        double canvasMouseY = canvasMouse.Y;
-
+        var anchor = GetCanvasPoint(e);
         double oldZoom = SpotlightState.ZoomLevel;
-        double newZoom = oldZoom;
-        if (e.Delta > 0)
-            newZoom += ZoomStep;
-        else
-            newZoom -= ZoomStep;
-        newZoom = Math.Max(MinZoom, Math.Min(MaxZoom, newZoom));
-
-        if (oldZoom > 1.0 && newZoom != oldZoom)
-        {
-            // When zooming, the visible point under the cursor should stay under the cursor.
-            // Current center of the viewport in canvas coords:
-            double viewportCenterX = (CanvasWidth / 2.0) + SpotlightState.PanX;
-            double viewportCenterY = (CanvasHeight / 2.0) + SpotlightState.PanY;
-
-            // Offset of cursor from current viewport center
-            double offsetX = canvasMouseX - viewportCenterX;
-            double offsetY = canvasMouseY - viewportCenterY;
-
-            // We want the new viewport center to be such that the cursor stays in place.
-            // scaleFactor = newZoom/oldZoom; the "zoom" pulls the cursor toward the center,
-            // so we shift the center by offsetX * (1 - 1/scaleFactor).
-            double scaleFactor = newZoom / oldZoom;
-            viewportCenterX += offsetX * (1 - 1 / scaleFactor);
-            viewportCenterY += offsetY * (1 - 1 / scaleFactor);
-
-            SpotlightState.PanX = viewportCenterX - CanvasWidth / 2.0;
-            SpotlightState.PanY = viewportCenterY - CanvasHeight / 2.0;
-
-            // Clamp
-            double maxPan = CanvasWidth * (newZoom - 1) / 2;
-            SpotlightState.PanX = Math.Max(-maxPan, Math.Min(maxPan, SpotlightState.PanX));
-            SpotlightState.PanY = Math.Max(-maxPan, Math.Min(maxPan, SpotlightState.PanY));
-        }
-
+        double newZoom = Math.Clamp(oldZoom + (e.Delta > 0 ? ZoomStep : -ZoomStep), MinZoom, MaxZoom);
+        var pan = Helpers.SpotlightViewport.ZoomAt(anchor, oldZoom, newZoom, SpotlightState.PanX, SpotlightState.PanY);
         SpotlightState.ZoomLevel = newZoom;
+        SpotlightState.PanX = pan.X;
+        SpotlightState.PanY = pan.Y;
         ApplyVisualZoom();
-
         LoggingService.Log($"Spotlight zoom: {newZoom:P0}, pan: ({SpotlightState.PanX:F0}, {SpotlightState.PanY:F0})");
         e.Handled = true;
     }
 
     private void ApplyVisualZoom()
     {
-        if (SpotlightState.ZoomLevel <= 1.0)
+        if (SourcesItemsControl == null || AnnotationOverlay == null) return;
+        if (!SpotlightState.IsEnabled || SpotlightState.ZoomLevel <= 1)
         {
-            SourcesItemsControl.RenderTransform = null;
-            SourcesItemsControl.Clip = null;
+            SourcesItemsControl.RenderTransform = AnnotationOverlay.RenderTransform = Transform.Identity;
+            SourcesItemsControl.Clip = AnnotationOverlay.Clip = null;
             return;
         }
-
-        // Compute the viewport rectangle in canvas coordinates (1920x1080).
-        // SAME FORMULA as SceneCompositor.ApplySpotlightZoom:
-        //   cropX = (W - W/zoom) / 2 - PanX
-        double zoom = SpotlightState.ZoomLevel;
-        double cropWidth = CanvasWidth / zoom;
-        double cropHeight = CanvasHeight / zoom;
-        double cropX = (CanvasWidth - cropWidth) / 2.0 - SpotlightState.PanX;
-        double cropY = (CanvasHeight - cropHeight) / 2.0 - SpotlightState.PanY;
-
-        // The ItemsControl displays the 1920x1080 canvas scaled to fit ActualWidth/ActualHeight.
-        // Convert the crop rectangle (in canvas coords) into ItemsControl coords.
-        double scaleToItems = Math.Min(
-            SourcesItemsControl.ActualWidth / CanvasWidth,
-            SourcesItemsControl.ActualHeight / CanvasHeight);
-        double offsetX = (SourcesItemsControl.ActualWidth - CanvasWidth * scaleToItems) / 2;
-        double offsetY = (SourcesItemsControl.ActualHeight - CanvasHeight * scaleToItems) / 2;
-
-        double clipX = offsetX + cropX * scaleToItems;
-        double clipY = offsetY + cropY * scaleToItems;
-        double clipW = cropWidth * scaleToItems;
-        double clipH = cropHeight * scaleToItems;
-
-        // Render the whole canvas (no transform), and clip the ItemsControl to the viewport rect.
-        SourcesItemsControl.RenderTransform = null;
-        SourcesItemsControl.Clip = new RectangleGeometry(new Rect(clipX, clipY, clipW, clipH));
+        var crop = Helpers.SpotlightViewport.Crop(CanvasWidth, CanvasHeight, SpotlightState.ZoomLevel, SpotlightState.PanX, SpotlightState.PanY);
+        double scale = CanvasScale;
+        var clip = new RectangleGeometry(new Rect(CanvasOffsetX + crop.X * scale,
+            CanvasOffsetY + crop.Y * scale, crop.Width * scale, crop.Height * scale));
+        var transform = new MatrixTransform(Helpers.SpotlightViewport.PreviewTransform(
+            new Size(SourcesItemsControl.ActualWidth, SourcesItemsControl.ActualHeight), crop, IsSpotlightPreviewExpanded));
+        // Both layers share the transform. GetPosition on SourcesItemsControl/InkCanvas
+        // automatically applies its inverse, preserving annotation and source coordinates.
+        SourcesItemsControl.RenderTransform = transform;
+        AnnotationOverlay.RenderTransform = transform;
+        SourcesItemsControl.Clip = clip;
+        AnnotationOverlay.Clip = clip;
     }
 
-    /// <summary>
-    /// Reset zoom and pan to default state.
-    /// </summary>
     public void ResetZoom()
     {
-        SpotlightState.ZoomLevel = 1.0;
-        SpotlightState.PanX = 0;
-        SpotlightState.PanY = 0;
-        SourcesItemsControl.RenderTransform = null;
-        SourcesItemsControl.Clip = null;
+        SpotlightState.ZoomLevel = 1;
+        SpotlightState.PanX = SpotlightState.PanY = 0;
+        ApplyVisualZoom();
     }
-
     private double CanvasScale
     {
         get
@@ -223,7 +191,7 @@ public partial class PreviewCanvas : UserControl
         // Handle panning the zoom position with middle mouse
         if (_isPanning && IsSpotlightActive)
         {
-            var currentPos = e.GetPosition(SourcesItemsControl);
+            var currentPos = e.GetPosition(RootGrid);
             var delta = currentPos - _lastPanPosition;
 
             // Convert the pixel delta in screen space to canvas (1920x1080) coordinates.
@@ -232,25 +200,12 @@ public partial class PreviewCanvas : UserControl
             double canvasDeltaX = delta.X / scale;
             double canvasDeltaY = delta.Y / scale;
 
-            // Inverted: dragging up should move the viewport UP (see content above current view).
-            // Crop formula: cropX = (W - W/zoom) / 2 - PanX.
-            //   To shift the viewport center RIGHT (positive viewportCenterX), PanX must INCREASE.
-            //   To shift the viewport center DOWN, PanY must INCREASE.
-            // So a natural drag-right means we WANT to see what's to the right,
-            // which means we want to move the viewport center to the right,
-            // which means PanX should DECREASE (cropX decreases = show content from further right).
-            //
-            // "Follow the drag": when user drags right, the viewport content should follow the drag
-            // (the cursor "sticks" to a point in the content). That means the viewport center moves
-            // in the OPPOSITE direction of the drag.
-            SpotlightState.PanX -= canvasDeltaX;
-            SpotlightState.PanY -= canvasDeltaY;
-
-            // Clamp pan
-            double maxPan = CanvasWidth * (SpotlightState.ZoomLevel - 1) / 2;
-            SpotlightState.PanX = Math.Max(-maxPan, Math.Min(maxPan, SpotlightState.PanX));
-            SpotlightState.PanY = Math.Max(-maxPan, Math.Min(maxPan, SpotlightState.PanY));
-
+            double previewZoom = IsSpotlightPreviewExpanded ? SpotlightState.ZoomLevel : 1;
+            var pan = Helpers.SpotlightViewport.ClampPan(new Point(
+                SpotlightState.PanX - canvasDeltaX / previewZoom,
+                SpotlightState.PanY - canvasDeltaY / previewZoom), SpotlightState.ZoomLevel);
+            SpotlightState.PanX = pan.X;
+            SpotlightState.PanY = pan.Y;
             _lastPanPosition = currentPos;
             ApplyVisualZoom();
 
@@ -396,24 +351,6 @@ public partial class PreviewCanvas : UserControl
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        // Tecla A ativa modo anotação
-        if (e.Key == Key.A && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
-        {
-            AnnotationState.IsEnabled = !AnnotationState.IsEnabled;
-            AnnotationOverlay.IsAnnotationEnabled = AnnotationState.IsEnabled;
-            AnnotationOverlay.Visibility = AnnotationState.IsEnabled ? Visibility.Visible : Visibility.Collapsed;
-            if (AnnotationState.IsEnabled)
-            {
-                // Cancelar seleção de fonte ao ativar anotação
-                if (DataContext is Scene currentScene)
-                {
-                    currentScene.SelectedSource = null;
-                }
-            }
-            e.Handled = true;
-            return;
-        }
-
         // Escape desativa modo anotação e limpa anotações
         if (e.Key == Key.Escape && AnnotationState.IsEnabled)
         {
@@ -486,10 +423,6 @@ public partial class PreviewCanvas : UserControl
 
     private static void SelectSource(Scene scene, SourceBase source)
     {
-        if (scene.SelectedSource == source) return;
-        if (scene.SelectedSource != null)
-            scene.SelectedSource.IsSelected = false;
         scene.SelectedSource = source;
-        source.IsSelected = true;
     }
 }

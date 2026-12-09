@@ -3,27 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:helpers="clr-namespace:PresentationApp.Helpers"
              xmlns:converters="clr-namespace:PresentationApp.Infrastructure.Converters"
-             StartupUri="Views/MainWindow.xaml">
+             ShutdownMode="OnMainWindowClose" StartupUri="Views/MainWindow.xaml">
     <Application.Resources>
-        <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="Resources/Styles/Theme.xaml"/>
-            </ResourceDictionary.MergedDictionaries>
-            <helpers:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
-            <helpers:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibilityConverter"/>
-            <helpers:ToolActiveColorConverter x:Key="ToolActiveColorConverter"/>
-            <helpers:ToolActiveForegroundConverter x:Key="ToolActiveForegroundConverter"/>
-            <helpers:BoolToActiveBrushConverter x:Key="BoolToActiveBrushConverter"/>
-            <helpers:BoolToActiveForegroundConverter x:Key="BoolToActiveForegroundConverter"/>
-            <helpers:StatusPaddingConverter x:Key="StatusPaddingConverter"/>
-            <helpers:StatusBorderBrushConverter x:Key="StatusBorderBrushConverter"/>
-            <helpers:StatusBackgroundConverter x:Key="StatusBackgroundConverter"/>
-            <helpers:StatusTextBrushConverter x:Key="StatusTextBrushConverter"/>
-            <helpers:StarRatingBrushConverter x:Key="StarRatingBrushConverter"/>
-            <converters:NullToVisibilityConverter x:Key="NullToVisibilityConverter"/>
-            <converters:CountToVisibilityConverter x:Key="CountToVisibilityConverter"/>
-            <converters:CanvasPositionConverter x:Key="CanvasPositionConverter"/>
-            <converters:CanvasSizeConverter x:Key="CanvasSizeConverter"/>
-        </ResourceDictionary>
+        <ResourceDictionary Source="Resources/AppResources.xaml"/>
     </Application.Resources>
 </Application>

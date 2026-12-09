@@ -33,10 +33,10 @@ if (-not (Get-Command vpk -ErrorAction SilentlyContinue)) {
 vpk pack `
     --packId "Contracena" `
     --packTitle "Contracena" `
-    --packAuthors "Endry" `
+    --packAuthors "Estúdio Pequeno Cavaleiro" `
     --packVersion $Version `
     --packDir $publishDir `
-    --icon (Join-Path $root "Assets\HandLogo.ico") `
+    --icon (Join-Path $root "Assets\ContracenaLogo.ico") `
     --mainExe "Contracena.exe" `
     --outputDir $releaseDir
 

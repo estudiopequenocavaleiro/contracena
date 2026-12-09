@@ -48,6 +48,9 @@ public class CaptureManager
     private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
 
     [DllImport("user32.dll")]
+    private static extern IntPtr SetThreadDpiAwarenessContext(IntPtr dpiContext);
+
+    [DllImport("user32.dll")]
     private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
 
     [DllImport("user32.dll")]
@@ -96,9 +99,13 @@ public class CaptureManager
     private const int WS_EX_APPWINDOW = 0x00040000;
 
     private const int DWMWA_CLOAKED = 14;
+    private const int DWMWA_EXTENDED_FRAME_BOUNDS = 9;
 
     [DllImport("dwmapi.dll", PreserveSig = true)]
     private static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out int pvAttribute, int cbAttribute);
+
+    [DllImport("dwmapi.dll", PreserveSig = true)]
+    private static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out RECT pvAttribute, int cbAttribute);
 
     [DllImport("user32.dll")]
     private static extern IntPtr GetAncestor(IntPtr hwnd, uint gaFlags);
@@ -221,6 +228,7 @@ public class CaptureManager
     /// enquadramento correto.</param>
     public System.Windows.Media.Imaging.BitmapSource? CaptureWindow(IntPtr hWnd, double scale = 1.0)
     {
+        var previousDpiContext = IntPtr.Zero;
         try
         {
             if (hWnd == IntPtr.Zero)
@@ -228,6 +236,9 @@ public class CaptureManager
                 LoggingService.LogWarning("CaptureWindow: hWnd is IntPtr.Zero");
                 return null;
             }
+            // DWM bounds are physical pixels. Use the same units for GetWindowRect
+            // and PrintWindow, then restore the worker thread's previous context.
+            previousDpiContext = SetThreadDpiAwarenessContext(new IntPtr(-3));
             if (!GetWindowRect(hWnd, out var rect))
             {
                 LoggingService.LogWarning($"CaptureWindow: GetWindowRect failed for hWnd {hWnd}");
@@ -246,6 +257,7 @@ public class CaptureManager
             IntPtr compatibleDC = IntPtr.Zero;
             IntPtr compatibleBitmap = IntPtr.Zero;
             IntPtr oldBitmap = IntPtr.Zero;
+            var captureRegion = GetVisibleCaptureRegion(hWnd, rect);
 
             try
             {
@@ -278,7 +290,7 @@ public class CaptureManager
                 var bitmapSource = System.Windows.Interop.Imaging.CreateBitmapSourceFromHBitmap(
                     compatibleBitmap,
                     IntPtr.Zero,
-                    Int32Rect.Empty,
+                    captureRegion,
                     System.Windows.Media.Imaging.BitmapSizeOptions.FromEmptyOptions());
 
                 if (scale < 0.999)
@@ -310,6 +322,30 @@ public class CaptureManager
             LoggingService.LogError($"CaptureWindow failed for hWnd {hWnd}", ex);
             return null;
         }
+        finally
+        {
+            if (previousDpiContext != IntPtr.Zero)
+                SetThreadDpiAwarenessContext(previousDpiContext);
+        }
+    }
+
+    private static Int32Rect GetVisibleCaptureRegion(IntPtr hWnd, RECT windowRect)
+    {
+        int width = windowRect.Right - windowRect.Left;
+        int height = windowRect.Bottom - windowRect.Top;
+        var fullFrame = new Int32Rect(0, 0, width, height);
+        if (DwmGetWindowAttribute(hWnd, DWMWA_EXTENDED_FRAME_BOUNDS, out RECT visible, Marshal.SizeOf<RECT>()) != 0)
+            return fullFrame;
+
+        // PrintWindow includes invisible resize borders; DWM thumbnails do not.
+        // Crop only the OS-reported non-visible area, never the image's own black bars.
+        int left = Math.Clamp(visible.Left - windowRect.Left, 0, width);
+        int top = Math.Clamp(visible.Top - windowRect.Top, 0, height);
+        int right = Math.Clamp(visible.Right - windowRect.Left, 0, width);
+        int bottom = Math.Clamp(visible.Bottom - windowRect.Top, 0, height);
+        return right > left && bottom > top
+            ? new Int32Rect(left, top, right - left, bottom - top)
+            : fullFrame;
     }
 
     private string GetWindowTitle(IntPtr hWnd)

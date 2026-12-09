@@ -1,43 +1,19 @@
-# Release do Contracena
+# Publicar o Contracena
 
-## Modelo recomendado
+O código e as releases ficam em `estudiopequenocavaleiro/contracena`. O empacotamento usa Velopack. A 0.1.11 LTS permanece como última release estável; releases de teste devem ser marcadas como **pre-release** no GitHub. O app do canal de testes consulta essas releases ao abrir, mas só baixa e reinicia após o usuário escolher **Atualizar**.
 
-- Codigo fonte: GitHub repository privado no inicio.
-- Instalador e atualizacoes: GitHub Releases.
-- Empacotamento e auto-update: Velopack.
+## Preparar
 
-## Primeira configuracao
+1. Incrementar a versão. A próxima versão deve ser maior que a última prévia instalada.
+2. Executar `dotnet run --project Tests/RenderingChecks/RenderingChecks.csproj -c Release`.
+3. Gerar o executável self-contained e o pacote com `vpk pack`. O script `scripts/build-release.ps1` faz ambos quando `vpk` está instalado.
+4. Conferir nome, autor, ícone e `releases.win.json` no diretório de saída.
 
-1. Crie um repositorio privado no GitHub.
-2. Confirme se `Services/UpdateService.cs` aponta para o repositorio correto:
+## Publicar pré-lançamento
 
-   ```csharp
-   private const string GitHubRepositoryUrl = "https://github.com/estudiopequenocavaleiro/contracena";
-   ```
+1. Enviar o código revisado para `main` e criar a tag correspondente à versão do pacote.
+2. Criar a release marcada como pré-lançamento.
+3. Anexar ao **mesmo release** o instalador, o `.nupkg`, `releases.win.json` e os demais ativos gerados pelo Velopack. O feed e o pacote são necessários para o atualizador.
+4. Conferir os ativos públicos e testar `GithubSource` com uma instalação anterior. Não marcar a prévia como release estável.
 
-3. Instale o CLI do Velopack:
-
-   ```powershell
-   dotnet tool install -g vpk
-   ```
-
-4. Gere a release:
-
-   ```powershell
-   .\scripts\build-release.ps1 -Version 0.1.0
-   ```
-
-5. Publique todos os arquivos da pasta `Releases` em uma GitHub Release.
-
-## Atualizacoes futuras
-
-1. Aumente a versao, por exemplo `0.1.1`.
-2. Rode:
-
-   ```powershell
-   .\scripts\build-release.ps1 -Version 0.1.1
-   ```
-
-3. Publique os novos arquivos da pasta `Releases` em uma nova GitHub Release.
-
-O app instalado pelo Velopack consulta as GitHub Releases e baixa a atualizacao quando houver uma versao mais nova.
+O `GithubSource` usa a URL pública do repositório e nenhum token embutido. Downloads e reinícios dependem de consentimento; falhas na consulta não impedem a apresentação. A atualização de uma instalação real deve ser testada antes de promover qualquer prévia a estável.
