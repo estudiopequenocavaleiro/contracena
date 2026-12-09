@@ -31,6 +31,12 @@ internal static class Program
             NativeCaptureChecks.Run(output);
             return;
         }
+        if (Environment.GetCommandLineArgs().Contains("--remote-update"))
+        {
+            CheckRemoteUpdateFeed(output);
+            Console.WriteLine($"PASS: {_checks} public update-feed checks.");
+            return;
+        }
 
         AppearanceService.Apply();
         InterfaceFeedback.Initialize();
@@ -153,6 +159,20 @@ internal static class Program
             var update = manager.CheckForUpdatesAsync().GetAwaiter().GetResult();
             Check(update?.TargetFullRelease.Version.ToString() == "0.1.15-rc.10", "Installed rc.9 detects rc.10 local feed");
         }
+        var staticFeed = Path.GetFullPath(Path.Combine("docs", "updates"));
+        var staticLocator = new Velopack.Locators.TestVelopackLocator("Contracena", "0.1.15-rc.9", Path.Combine(output, "update-packages"));
+        var staticManager = new Velopack.UpdateManager(new Velopack.Sources.SimpleFileSource(new DirectoryInfo(staticFeed)), null, staticLocator);
+        var staticUpdate = staticManager.CheckForUpdatesAsync().GetAwaiter().GetResult();
+        Check(staticUpdate?.TargetFullRelease.Version.ToString() == "0.1.15-rc.10", "Static feed exposes rc.10 without GitHub API");
+    }
+    private static void CheckRemoteUpdateFeed(string output)
+    {
+        var packages = Path.Combine(output, "remote-update-packages");
+        Directory.CreateDirectory(packages);
+        var betaLocator = new Velopack.Locators.TestVelopackLocator("Contracena", "0.1.15-rc.9", packages);
+        var betaSource = new Velopack.Sources.SimpleWebSource("https://raw.githubusercontent.com/estudiopequenocavaleiro/contracena/main/docs/updates");
+        var beta = new Velopack.UpdateManager(betaSource, null, betaLocator).CheckForUpdatesAsync().GetAwaiter().GetResult();
+        Check(beta?.TargetFullRelease.Version.ToString() == "0.1.15-rc.10", "Public static feed offers rc.10 to rc.9");
     }
     private static void CheckSpotlight(string output)
     {

@@ -13,7 +13,8 @@ O código e as releases ficam em `estudiopequenocavaleiro/contracena`. O empacot
 
 1. Enviar o código revisado para `main` e criar a tag correspondente à versão do pacote.
 2. Criar a release marcada como pré-lançamento.
-3. Anexar ao **mesmo release** o instalador, o `.nupkg`, `releases.win.json` e os demais ativos gerados pelo Velopack. O feed e o pacote são necessários para o atualizador.
-4. Conferir os ativos públicos e testar `GithubSource` com uma instalação anterior. Não marcar a prévia como release estável.
+3. Anexar ao **mesmo release** o instalador, o `.nupkg`, `releases.win.json` e os demais ativos gerados pelo Velopack.
+4. Depois que a release estiver pública, atualizar `docs/updates/releases.win.json` na branch `main` com a versão, hashes e tamanho do pacote. `FileName` deve ser a URL absoluta do `.nupkg` na release. Publicar esse índice por último evita apontar para um pacote ausente.
+5. Conferir o índice público via `SimpleWebSource` com uma instalação anterior. Não marcar a prévia como release estável.
 
-O `GithubSource` usa a URL pública do repositório e nenhum token embutido. Downloads e reinícios dependem de consentimento; falhas na consulta não impedem a apresentação. A atualização de uma instalação real deve ser testada antes de promover qualquer prévia a estável.
+O `SimpleWebSource` lê o índice em `raw.githubusercontent.com`; a URL absoluta do pacote aponta para GitHub Releases. Assim a consulta não depende da API anônima do GitHub nem de token embutido. Downloads e reinícios dependem de consentimento; falhas na consulta não impedem a apresentação. A atualização de uma instalação real deve ser testada antes de promover qualquer prévia a estável.
