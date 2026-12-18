@@ -1,7 +1,10 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
+using MahApps.Metro.IconPacks;
 using PresentationApp.Infrastructure.Logging;
 using PresentationApp.Models;
 
@@ -14,13 +17,34 @@ public partial class MainWindow : Window
 {
     private Point _sceneDragStartPoint;
     private Scene? _draggedScene;
+    private readonly DataTemplate _normalSceneItemTemplate;
+    private readonly Style _normalSceneItemStyle;
+    private bool? _scenePanelNarrow;
+    private bool? _toolsPanelNarrow;
 
     public MainWindow()
     {
         InitializeComponent();
+        var initialWidths = Services.SettingsService.Current.General;
+        if (initialWidths.ScenePanelWidth > 170) _expandedSceneWidth = Math.Max(280, initialWidths.ScenePanelWidth);
+        if (initialWidths.ToolsPanelWidth > 170) _expandedToolsWidth = initialWidths.ToolsPanelWidth;
+        _normalSceneItemTemplate = ScenesListBox.ItemTemplate;
+        _normalSceneItemStyle = ScenesListBox.ItemContainerStyle;
+        // Share the same disappearing scrollbar with scene lists and tools.
+        var scrollStyle = ToolsScroll.Resources[typeof(ScrollBar)];
+        ScenePanelScroll.Resources[typeof(ScrollBar)] = scrollStyle;
+        ScenesListBox.Resources[typeof(ScrollBar)] = scrollStyle;
+        CompactPanelScroll.Resources[typeof(ScrollBar)] = scrollStyle;
+        CompactScenesList.Resources[typeof(ScrollBar)] = scrollStyle;
         PreviewKeyDown += PresentationMode_PreviewKeyDown;
         PreviewMouseDown += ClearSourceSelectionOnOutsideClick;
-        Loaded += (_, _) => { ApplyLayoutPreset(); Services.AppearanceService.ApplyIcons(this); };
+        Loaded += (_, _) =>
+        {
+            ApplyLayoutPreset();
+            UpdateScenePanelLayout(NormalScenesPanel.ActualWidth);
+            UpdateToolsPanelLayout(NormalToolsPanel.ActualWidth);
+            Services.AppearanceService.ApplyIcons(this);
+        };
         SizeChanged += (_, _) => { if (!IsPresentationMode) ApplyPanelWidths(); };
 
         // Trace window lifecycle to help diagnose unexpected closes
@@ -60,9 +84,159 @@ public partial class MainWindow : Window
     private WindowState _controlRestoreState;
     private WindowStyle _controlRestoreStyle;
     private ResizeMode _controlRestoreResize;
+    private double _controlRestoreMinWidth;
+    private bool _presentationHalfScreen;
+    private bool _presentationHalfScreenOnRight;
+    private double _expandedSceneWidth = 280;
+    private double _expandedToolsWidth = 280;
+
+    private void NormalScenesPanel_SizeChanged(object sender, SizeChangedEventArgs e)
+        => UpdateScenePanelLayout(e.NewSize.Width);
+
+    private void UpdateScenePanelLayout(double width)
+    {
+        if (SceneActionsGrid == null || _normalSceneItemTemplate == null) return;
+        bool narrow = width < 210;
+        if (_scenePanelNarrow == narrow) return;
+        _scenePanelNarrow = narrow;
+        SceneTransitionControls.ArrangeButtons(SceneActionsGrid, narrow ? 2 : 3, narrow ? 2 : 3);
+        CreateSceneLabel.Visibility = AddSourceLabel.Visibility = DeleteSceneLabel.Visibility =
+            narrow ? Visibility.Collapsed : Visibility.Visible;
+        var template = narrow ? (DataTemplate)ScenesListBox.Resources["CompactSceneTemplate"] : _normalSceneItemTemplate;
+        if (!ReferenceEquals(ScenesListBox.ItemTemplate, template)) ScenesListBox.ItemTemplate = template;
+        var style = narrow ? (Style)ScenesListBox.Resources["CompactSceneItemStyle"] : _normalSceneItemStyle;
+        if (!ReferenceEquals(ScenesListBox.ItemContainerStyle, style)) ScenesListBox.ItemContainerStyle = style;
+    }
+
+    private void NormalToolsPanel_SizeChanged(object sender, SizeChangedEventArgs e)
+        => UpdateToolsPanelLayout(e.NewSize.Width);
+
+    private void UpdateToolsPanelLayout(double width)
+    {
+        if (AnnotationToolsGrid == null || InkLifetimeGrid == null) return;
+        bool narrow = width < 210;
+        if (_toolsPanelNarrow == narrow) return;
+        _toolsPanelNarrow = narrow;
+        foreach (var button in ((StackPanel)ToolsScroll.Content).Children.OfType<Button>().Take(5))
+        {
+            button.Padding = narrow ? new Thickness(8, 10, 8, 10) : new Thickness(14, 12, 14, 12);
+            button.FontSize = narrow ? 12 : 14;
+            if (button.Content is StackPanel row && row.Children.Count > 0 && row.Children[0] is FrameworkElement icon)
+                icon.Margin = narrow ? new Thickness(0, 0, 6, 0) : new Thickness(0, 0, 12, 0);
+        }
+        AnnotationToolsGrid.Columns = InkLifetimeGrid.Columns = narrow ? 2 : 4;
+        AnnotationToolsGrid.Rows = InkLifetimeGrid.Rows = narrow ? 0 : 1;
+        foreach (var button in InkLifetimeGrid.Children.OfType<Button>())
+            button.Width = narrow ? 48 : 54;
+        foreach (var button in CaptureStarsPanel.Children.OfType<Button>())
+        {
+            button.Width = narrow ? 28 : 34;
+            if (button.Content is Viewbox star) star.Width = star.Height = narrow ? 22 : 27;
+        }
+        ClearAnnotationsLabel.Visibility = narrow ? Visibility.Collapsed : Visibility.Visible;
+        ClearAnnotationsIcon.Margin = narrow ? new Thickness(0) : new Thickness(0, 0, 8, 0);
+    }
+
+    private void NormalFooter_MouseEnter(object sender, MouseEventArgs e) => SetFooterExpanded(true);
+    private void NormalFooter_MouseLeave(object sender, MouseEventArgs e) => SetFooterExpanded(false);
+    private void SetFooterExpanded(bool expanded)
+    {
+        NormalFooter.Padding = expanded ? new Thickness(20, 10, 20, 10) : new Thickness(12, 3, 12, 3);
+        var easing = new QuadraticEase { EasingMode = EasingMode.EaseOut };
+        var duration = TimeSpan.FromMilliseconds(200);
+        void Animate(FrameworkElement target, DependencyProperty property, double to) =>
+            target.BeginAnimation(property, new DoubleAnimation(to, duration) { EasingFunction = easing });
+        Animate(NormalFooter, HeightProperty, expanded ? 68 : 34);
+        foreach (var button in new[] { SettingsIconButton, PresentationModeIconButton })
+        {
+            Animate(button, WidthProperty, expanded ? 48 : 28);
+            Animate(button, HeightProperty, expanded ? 48 : 28);
+        }
+    }
 
     private void TogglePresentationMode_Click(object sender, RoutedEventArgs e) =>
         SetPresentationMode(!IsPresentationMode);
+
+    private void TogglePresentationHalfScreen_Click(object sender, RoutedEventArgs e)
+        => TogglePresentationHalfScreen();
+
+    private void TogglePresentationHalfScreen()
+    {
+        if (!IsPresentationMode)
+        {
+            SetPresentationMode(true, startHalfScreen: true);
+            return;
+        }
+        _presentationHalfScreen = !_presentationHalfScreen;
+        ApplyCompactPanelLayout();
+        PositionPresentationControlWindow();
+    }
+
+    private void TogglePresentationSide_Click(object sender, RoutedEventArgs e)
+        => TogglePresentationSide();
+
+    private void TogglePresentationSide()
+    {
+        if (!IsPresentationMode || !_presentationHalfScreen) return;
+        _presentationHalfScreenOnRight = !_presentationHalfScreenOnRight;
+        ApplyCompactPanelLayout();
+        PositionPresentationControlWindow();
+    }
+
+    private void ApplyCompactPanelLayout()
+    {
+        WorkspaceGrid.ColumnDefinitions[2].Width = new GridLength(_presentationHalfScreen ? 150 : 180);
+        CompactToolsGrid.Columns = _presentationHalfScreen ? 2 : 3;
+        CompactDrawingGrid.Columns = CompactInkLifetimeGrid.Columns = _presentationHalfScreen ? 2 : 4;
+        CompactScreenIcon.Kind = _presentationHalfScreen ? PackIconLucideKind.Maximize : PackIconLucideKind.Minimize;
+        string screenAction = _presentationHalfScreen ? "Usar tela inteira" : "Usar meia tela";
+        CompactHalfScreenButton.ToolTip = screenAction;
+        System.Windows.Automation.AutomationProperties.SetName(CompactHalfScreenButton, screenAction);
+        CompactSideButton.IsEnabled = _presentationHalfScreen;
+        CompactSideIcon.Kind = _presentationHalfScreenOnRight ? PackIconLucideKind.ArrowLeft : PackIconLucideKind.ArrowRight;
+        string sideAction = _presentationHalfScreenOnRight ? "Mover painel para esquerda" : "Mover painel para direita";
+        CompactSideButton.ToolTip = _presentationHalfScreen ? sideAction : "Disponível na meia tela";
+        System.Windows.Automation.AutomationProperties.SetName(CompactSideButton, sideAction);
+        foreach (var button in new[] { CompactExitButton, CompactHalfScreenButton, CompactSideButton })
+        {
+            button.Width = _presentationHalfScreen ? 36 : 44;
+            button.Height = _presentationHalfScreen ? 40 : 42;
+        }
+        foreach (var button in CompactToolsGrid.Children.OfType<Button>())
+        {
+            button.Width = _presentationHalfScreen ? 52 : 44;
+            button.Height = _presentationHalfScreen ? 50 : 46;
+        }
+        foreach (var button in CompactDrawingGrid.Children.OfType<Button>())
+        {
+            button.Width = _presentationHalfScreen ? 52 : 34;
+            button.Height = _presentationHalfScreen ? 50 : 40;
+        }
+        foreach (var button in CompactInkLifetimeGrid.Children.OfType<Button>())
+        {
+            button.Width = _presentationHalfScreen ? 52 : 34;
+            button.Height = _presentationHalfScreen ? 44 : 38;
+        }
+    }
+
+    private void PositionPresentationControlWindow()
+    {
+        var handle = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        var info = new ControlMonitorInfo { Size = System.Runtime.InteropServices.Marshal.SizeOf<ControlMonitorInfo>() };
+        if (handle == IntPtr.Zero || !GetMonitorInfo(MonitorFromWindow(handle, 2), ref info))
+        {
+            WindowState = WindowState.Maximized;
+            return;
+        }
+
+        var bounds = _presentationHalfScreen ? info.Work : info.Monitor;
+        int width = bounds.Right - bounds.Left;
+        if (_presentationHalfScreen) width /= 2;
+        WindowState = WindowState.Normal;
+        int x = bounds.Left + (_presentationHalfScreen && _presentationHalfScreenOnRight ? width : 0);
+        SetWindowPos(handle, IntPtr.Zero, x, bounds.Top,
+            width, bounds.Bottom - bounds.Top, 0x0004 | 0x0010 | 0x0020);
+    }
 
     private void PresentationMode_PreviewKeyDown(object sender, KeyEventArgs e)
     {
@@ -112,6 +286,8 @@ public partial class MainWindow : Window
             case "Stop": vm.ClosePresentationWindowCommand.Execute(null); break;
             case "OutputFullscreen": Presentation.OutputManager.Instance.ToggleFullscreen(); break;
             case "ControlFullscreen": SetPresentationMode(!IsPresentationMode); break;
+            case "ControlHalfScreen": TogglePresentationHalfScreen(); break;
+            case "ControlSide": TogglePresentationSide(); break;
             case "Settings": OpenSettings(); break;
             default:
                 if (action.StartsWith("Scene") && int.TryParse(action[5..], out var index))
@@ -123,7 +299,7 @@ public partial class MainWindow : Window
     /// Changes only the control window layout. The existing preview, scene and capture
     /// loop are retained; the audience window and its fullscreen state are untouched.
     /// </summary>
-    public void SetPresentationMode(bool enabled)
+    public void SetPresentationMode(bool enabled, bool startHalfScreen = false)
     {
         if (IsPresentationMode == enabled) return;
         if (enabled)
@@ -131,16 +307,19 @@ public partial class MainWindow : Window
             _controlRestoreState = WindowState;
             _controlRestoreStyle = WindowStyle;
             _controlRestoreResize = ResizeMode;
+            _controlRestoreMinWidth = MinWidth;
             _controlRestoreBounds = WindowState == WindowState.Normal
                 ? new Rect(Left, Top, Width, Height) : RestoreBounds;
         }
         IsPresentationMode = enabled;
-        WorkspaceGrid.ColumnDefinitions[0].MinWidth = enabled ? 0 : 220;
-        WorkspaceGrid.ColumnDefinitions[2].MinWidth = enabled ? 0 : 260;
+        if (enabled) { _presentationHalfScreen = startHalfScreen; _presentationHalfScreenOnRight = true; }
+        WorkspaceGrid.ColumnDefinitions[0].MinWidth = enabled ? 0 : 160;
+        WorkspaceGrid.ColumnDefinitions[2].MinWidth = enabled ? 0 : 160;
         WorkspaceGrid.ColumnDefinitions[1].MinWidth = enabled ? 0 : 240;
         ScenesSplitter.Visibility = ToolsSplitter.Visibility = enabled ? Visibility.Collapsed : Visibility.Visible;
         NormalHeader.Visibility = NormalFooter.Visibility = NormalScenesPanel.Visibility =
             NormalToolsPanel.Visibility = PreviewHeader.Visibility = enabled ? Visibility.Collapsed : Visibility.Visible;
+        RootGrid.RowDefinitions[2].Height = new GridLength(enabled ? 0 : 34);
         // Hide the entire properties row without overwriting its selection visibility binding.
         ((Grid)SourcePropertiesPanel.Parent).RowDefinitions[2].Height = enabled ? new GridLength(0) : GridLength.Auto;
         CompactPanel.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
@@ -151,19 +330,12 @@ public partial class MainWindow : Window
         PreviewPanel.Padding = new Thickness(enabled ? 0 : 16);
         if (enabled)
         {
-            // Query the monitor before changing chrome/state. SetWindowPos uses physical
-            // pixels so a secondary monitor need not share the primary monitor's DPI.
-            var handle = new System.Windows.Interop.WindowInteropHelper(this).Handle;
-            var info = new ControlMonitorInfo { Size = System.Runtime.InteropServices.Marshal.SizeOf<ControlMonitorInfo>() };
-            bool hasMonitor = handle != IntPtr.Zero && GetMonitorInfo(MonitorFromWindow(handle, 2), ref info);
+            MinWidth = 0;
             WindowState = WindowState.Normal;
             WindowStyle = WindowStyle.None;
             ResizeMode = ResizeMode.NoResize;
-            if (hasMonitor)
-                SetWindowPos(handle, IntPtr.Zero, info.Monitor.Left, info.Monitor.Top,
-                    info.Monitor.Right - info.Monitor.Left, info.Monitor.Bottom - info.Monitor.Top,
-                    0x0004 | 0x0010 | 0x0020);
-            else WindowState = WindowState.Maximized;
+            ApplyCompactPanelLayout();
+            PositionPresentationControlWindow();
         }
         else
         {
@@ -176,6 +348,7 @@ public partial class MainWindow : Window
                 Width = _controlRestoreBounds.Width; Height = _controlRestoreBounds.Height;
             }
             WindowState = _controlRestoreState;
+            MinWidth = _controlRestoreMinWidth;
             ApplyLayoutPreset();
         }
     }
@@ -240,10 +413,10 @@ public partial class MainWindow : Window
             double available = Math.Max(480, WorkspaceAvailableWidth - 240);
             double factor = EffectiveLayoutFactor;
             var settings = Services.SettingsService.Current.General;
-            double left = Math.Clamp(settings.ScenePanelWidth * factor, 220 * factor, Math.Max(220 * factor, available - 260 * factor));
-            double right = Math.Clamp(settings.ToolsPanelWidth * factor, 260 * factor, Math.Max(260 * factor, available - left));
-            WorkspaceGrid.ColumnDefinitions[0].MinWidth = 220 * factor;
-            WorkspaceGrid.ColumnDefinitions[2].MinWidth = 260 * factor;
+            double left = Math.Clamp(settings.ScenePanelWidth * factor, 160 * factor, Math.Max(160 * factor, available - 160 * factor));
+            double right = Math.Clamp(settings.ToolsPanelWidth * factor, 160 * factor, Math.Max(160 * factor, available - left));
+            WorkspaceGrid.ColumnDefinitions[0].MinWidth = 160 * factor;
+            WorkspaceGrid.ColumnDefinitions[2].MinWidth = 160 * factor;
             WorkspaceGrid.ColumnDefinitions[1].MinWidth = 240;
             WorkspaceGrid.ColumnDefinitions[0].Width = new GridLength(left);
             WorkspaceGrid.ColumnDefinitions[2].Width = new GridLength(right);
@@ -256,7 +429,31 @@ public partial class MainWindow : Window
         if (IsPresentationMode) return;
         Services.SettingsService.Current.General.ScenePanelWidth = WorkspaceGrid.ColumnDefinitions[0].ActualWidth / EffectiveLayoutFactor;
         Services.SettingsService.Current.General.ToolsPanelWidth = WorkspaceGrid.ColumnDefinitions[2].ActualWidth / EffectiveLayoutFactor;
+        if (Services.SettingsService.Current.General.ScenePanelWidth > 170)
+            _expandedSceneWidth = Math.Max(280, Services.SettingsService.Current.General.ScenePanelWidth);
+        if (Services.SettingsService.Current.General.ToolsPanelWidth > 170)
+            _expandedToolsWidth = Services.SettingsService.Current.General.ToolsPanelWidth;
         ApplyPanelWidths();
+    }
+
+    private void PanelSplitter_MouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (IsPresentationMode) return;
+        var settings = Services.SettingsService.Current.General;
+        if (ReferenceEquals(sender, ScenesSplitter))
+        {
+            double current = WorkspaceGrid.ColumnDefinitions[0].ActualWidth / EffectiveLayoutFactor;
+            if (current > 170) _expandedSceneWidth = Math.Max(280, current);
+            settings.ScenePanelWidth = current <= 170 ? Math.Max(280, _expandedSceneWidth) : 160;
+        }
+        else
+        {
+            double current = WorkspaceGrid.ColumnDefinitions[2].ActualWidth / EffectiveLayoutFactor;
+            if (current > 170) _expandedToolsWidth = current;
+            settings.ToolsPanelWidth = current <= 170 ? _expandedToolsWidth : 160;
+        }
+        ApplyPanelWidths();
+        e.Handled = true;
     }
     private void ToolsHelp_Click(object sender, RoutedEventArgs e) => ShowHelp("Ferramentas");
     private void ScenesHelp_Click(object sender, RoutedEventArgs e) => ShowHelp("Cenas");

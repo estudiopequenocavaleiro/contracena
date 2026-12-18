@@ -18,7 +18,9 @@ public sealed class HelpWindow : Window
             new HelpItem("EyeOff", "Ocultar", "Substitui a transmissão por uma tela preta, mantendo a sessão aberta.", "#F87171"),
             new HelpItem("Lightbulb", "Spotlight", "Role sobre o preview para ampliar. Arraste com o botão do meio para deslocar o foco.", "#FBBF24"),
             new HelpItem("Pencil", "Anotações", "Desenhe no preview. Escolha forma, cor, espessura e duração da tinta.", "#A78BFA"),
+            new HelpItem("Clock", "Tempo da tinta", "Escolha 3, 5 ou 10 segundos para a tinta esmaecer; o alfinete a mantém até limpar a tela.", "#C084FC"),
             new HelpItem("MousePointer", "Cursor", "Destaca o mouse real. Shift + rolagem no preview ajusta seu tamanho.", "#34D399"),
+            new HelpItem("Star", "Qualidade de captura", "Reduza a qualidade se precisar melhorar o FPS; mais estrelas preservam mais detalhes.", "#FBBF24"),
             new HelpItem("Eraser", "Limpar", "Remove as anotações existentes do quadro.", "#FB923C")
         }),
         ["Cenas"] = ("Prepare fontes e troque o conteúdo apresentado.", new[]

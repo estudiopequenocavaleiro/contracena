@@ -6,9 +6,9 @@ namespace PresentationApp.Services;
 
 public static class AppearanceService
 {
-    private static readonly string[] Keys = { "BgBaseBrush", "SurfaceBrush", "SurfaceHoverBrush", "SurfaceRaisedBrush", "BorderSubtleBrush", "TextPrimaryBrush", "TextSecondaryBrush", "TextTertiaryBrush", "ChoiceSelectedBrush" };
-    private static readonly string[] Dark = { "#0E0F12", "#18191D", "#22242A", "#1F2126", "#26282F", "#E8EAED", "#9BA0A8", "#6B7280", "#35274F" };
-    private static readonly string[] Light = { "#F0F2F7", "#FFFFFF", "#E5E9F2", "#F7F8FC", "#C8CFDD", "#192236", "#49566F", "#626F84", "#E7DFFE" };
+    private static readonly string[] Keys = { "BgBaseBrush", "SurfaceBrush", "SurfaceHoverBrush", "SurfaceRaisedBrush", "BorderSubtleBrush", "TextPrimaryBrush", "TextSecondaryBrush", "TextTertiaryBrush", "ChoiceSelectedBrush", "PreviewBackgroundBrush" };
+    private static readonly string[] Dark = { "#0E0F12", "#18191D", "#22242A", "#1F2126", "#26282F", "#E8EAED", "#9BA0A8", "#6B7280", "#35274F", "#1A1A1A" };
+    private static readonly string[] Light = { "#F0F2F7", "#FFFFFF", "#E5E9F2", "#F7F8FC", "#C8CFDD", "#192236", "#49566F", "#626F84", "#E7DFFE", "#D7DCE6" };
     private sealed class PaletteEntry : DependencyObject
     {
         public static readonly DependencyProperty ColorProperty = DependencyProperty.Register(nameof(Color), typeof(Color), typeof(PaletteEntry));

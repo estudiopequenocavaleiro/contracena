@@ -22,6 +22,8 @@ public static class ShortcutService
             new("Stop", "Transmissão · Encerrar", "Shift+T"),
             new("OutputFullscreen", "Transmissão · Alternar tela cheia", "F1"),
             new("ControlFullscreen", "Painel · Modo apresentação", "F2"),
+            new("ControlHalfScreen", "Painel · Alternar meia tela", "F3"),
+            new("ControlSide", "Painel · Trocar lado da meia tela", "F4"),
             new("Settings", "Painel · Configurações", "Ctrl+F12")
         };
         for (int i = 1; i <= 10; i++)

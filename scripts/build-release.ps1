@@ -1,16 +1,25 @@
 param(
-    [string]$Version = "0.1.16-beta",
+    [string]$Version = "0.1.17-beta",
     [string]$Configuration = "Release",
     [string]$Runtime = "win-x64"
 )
 
 $ErrorActionPreference = "Stop"
 
+if ($Version -notmatch '^\d+\.\d+\.\d+(-[A-Za-z0-9.]+)?$') {
+    throw "Versão inválida: $Version"
+}
+
 $root = Split-Path -Parent $PSScriptRoot
 $publishDir = Join-Path $root "publish\$Version"
 $releaseDir = Join-Path $root "Releases\$Version"
 
 if (Test-Path $publishDir) {
+    $resolvedRoot = [System.IO.Path]::GetFullPath((Join-Path $root 'publish')).TrimEnd('\') + '\'
+    $resolvedPublishDir = [System.IO.Path]::GetFullPath($publishDir).TrimEnd('\') + '\'
+    if (-not $resolvedPublishDir.StartsWith($resolvedRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
+        throw "Diretório de publicação fora do projeto: $publishDir"
+    }
     Remove-Item -LiteralPath $publishDir -Recurse -Force
 }
 
