@@ -4,6 +4,8 @@ using System.Reflection;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -56,7 +58,9 @@ internal static class Program
     private static void CheckShortcuts(string output)
     {
         var defaults = ShortcutService.Effective(new Dictionary<string, string>());
-        Check(defaults.Count == 22 && ShortcutService.Validate(defaults) == null, "All default shortcuts valid and unique");
+        Check(defaults.Count == 24 && ShortcutService.Validate(defaults) == null, "All default shortcuts valid and unique");
+        Check(defaults["ControlHalfScreen"] == "F3" && defaults["ControlSide"] == "F4",
+            "Half-screen and side controls have configurable defaults");
         foreach (var item in ShortcutService.Definitions)
         {
             Check(ShortcutService.TryParse(item.DefaultGesture, out var gesture), "Parse default " + item.Id);
@@ -404,6 +408,57 @@ internal static class Program
             Save(root, size, Path.Combine(output, $"controls-{size.Width}.png"));
         }
 
+        var panelSettings = SettingsService.Current.General;
+        var previousSceneWidth = panelSettings.ScenePanelWidth;
+        var previousToolsWidth = panelSettings.ToolsPanelWidth;
+        panelSettings.ScenePanelWidth = panelSettings.ToolsPanelWidth = 160;
+        root.Measure(new Size(1100, 700)); root.Arrange(new Rect(0, 0, 1100, 700));
+        window.ApplyLayoutPreset(); root.UpdateLayout();
+        var narrowWorkspace = (Grid)window.FindName("WorkspaceGrid");
+        var transitionControls = Descendants<SceneTransitionControls>(root).Single();
+        var sceneActions = (Grid)window.FindName("SceneActionsGrid");
+        var transitionGrid = (Grid)transitionControls.FindName("TransitionGrid");
+        var speeds = (Grid)transitionControls.FindName("TransitionSpeedGrid");
+        Check(sceneActions.ColumnDefinitions.Count == 2 && Grid.GetColumnSpan(sceneActions.Children[2]) == 2
+            && transitionGrid.ColumnDefinitions.Count == 6 && Grid.GetColumnSpan(transitionGrid.Children[3]) == 3
+            && speeds.ColumnDefinitions.Count == 2 && Grid.GetColumnSpan(speeds.Children[2]) == 2,
+            "Narrow scenes panel stacks actions and transitions");
+        Check(((UniformGrid)window.FindName("AnnotationToolsGrid")).Columns == 2
+            && ((UniformGrid)window.FindName("InkLifetimeGrid")).Columns == 2,
+            "Narrow tools panel stacks drawing tools and ink duration");
+        Check(((TextBlock)window.FindName("ClearAnnotationsLabel")).Visibility == Visibility.Collapsed,
+            "Narrow tools panel shows only the clear icon");
+        Check(((Grid)window.FindName("RootGrid")).RowDefinitions[2].Height.Value == 34,
+            "Footer reserves a fixed height so scene controls do not move on hover");
+        Check(narrowWorkspace.ColumnDefinitions[1].ActualWidth > 400,
+            "Compact side panels return space to preview");
+        Save(root, new Size(1100, 700), Path.Combine(output, "controls-narrow-panels.png"));
+        var sceneSplitter = (GridSplitter)window.FindName("ScenesSplitter");
+        void DoubleClickSceneSplitter() => sceneSplitter.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left)
+        { RoutedEvent = Control.MouseDoubleClickEvent });
+        DoubleClickSceneSplitter();
+        root.Measure(new Size(1100, 700)); root.Arrange(new Rect(0, 0, 1100, 700)); root.UpdateLayout();
+        Check(panelSettings.ScenePanelWidth >= 280 && transitionGrid.ColumnDefinitions.Count == 5,
+            "Scene divider double click restores a width with five transition icons in one row");
+        DoubleClickSceneSplitter();
+        Check(panelSettings.ScenePanelWidth == 160, "Scene divider double click returns to minimum width");
+        panelSettings.ScenePanelWidth = previousSceneWidth;
+        panelSettings.ToolsPanelWidth = previousToolsWidth;
+        window.ApplyLayoutPreset(); root.UpdateLayout();
+
+        // Expanded footer overlaps the workspace instead of changing its height.
+        var footer = (Border)window.FindName("NormalFooter");
+        var actionsBefore = sceneActions.TransformToAncestor(root).Transform(new Point(0, 0)).Y;
+        footer.Height = 68;
+        footer.Padding = new Thickness(20, 10, 20, 10);
+        root.Measure(new Size(1100, 700)); root.Arrange(new Rect(0, 0, 1100, 700)); root.UpdateLayout();
+        Check(footer.ActualHeight == 68 && Math.Abs(sceneActions.TransformToAncestor(root).Transform(new Point(0, 0)).Y - actionsBefore) < 1,
+            "Expanded footer has its own background without shifting scene controls");
+        Save(root, new Size(1100, 700), Path.Combine(output, "controls-footer-expanded.png"));
+        footer.Height = 34;
+        footer.Padding = new Thickness(12, 3, 12, 3);
+        root.UpdateLayout();
+
         foreach (var area in new[] { "Ferramentas", "Cenas", "Preview" })
         {
             var help = new HelpWindow(area, window);
@@ -431,6 +486,36 @@ internal static class Program
             Check(((FrameworkElement)window.FindName("NormalHeader")).Visibility == Visibility.Collapsed, "Presentation hides configuration header");
             Check(((FrameworkElement)window.FindName("CompactPanel")).Visibility == Visibility.Visible, "Compact controls visible");
             Check(((FrameworkElement)window.FindName("PreviewPanel")).ActualWidth > size.Width * .70, "Preview has priority in presentation mode");
+            var halfButton = (Button)window.FindName("CompactHalfScreenButton");
+            halfButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            Check(((UniformGrid)window.FindName("CompactToolsGrid")).Columns == 2
+                && ((Grid)window.FindName("WorkspaceGrid")).ColumnDefinitions[2].Width.Value == 150,
+                "Half-screen mode stacks compact tools and narrows its sidebar");
+            var exitButton = (Button)window.FindName("CompactExitButton");
+            Check(VisualTreeHelper.GetParent(exitButton) is UniformGrid topControls && topControls.Children.Count == 3
+                && exitButton.Width == 36, "Presentation actions form one compact icon row");
+            Check(((UniformGrid)window.FindName("CompactToolsGrid")).Children.OfType<Button>().All(b => b.Width == 52 && b.Height == 50)
+                && ((UniformGrid)window.FindName("CompactDrawingGrid")).Children.OfType<Button>().All(b => b.Width == 52 && b.Height == 50),
+                "Half-screen tools and drawing controls use larger touch targets");
+            var sideButton = (Button)window.FindName("CompactSideButton");
+            var sideIcon = (MahApps.Metro.IconPacks.PackIconLucide)window.FindName("CompactSideIcon");
+            Check(sideButton.IsEnabled && sideIcon.Kind == MahApps.Metro.IconPacks.PackIconLucideKind.ArrowLeft
+                && Equals(sideButton.ToolTip, "Mover painel para esquerda"),
+                "Half-screen mode starts on the right and offers to move left");
+            sideButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            Check(sideIcon.Kind == MahApps.Metro.IconPacks.PackIconLucideKind.ArrowRight, "Half-screen side control switches direction");
+            if (size.Width == 1280)
+            {
+                var halfSize = new Size(640, 720);
+                root.Measure(halfSize); root.Arrange(new Rect(halfSize)); root.UpdateLayout();
+                Check(((FrameworkElement)window.FindName("PreviewPanel")).ActualWidth > halfSize.Width * .55,
+                    "Half-screen mode preserves most space for preview");
+                Save(root, halfSize, Path.Combine(output, "presentation-half-640.png"));
+                root.Measure(size); root.Arrange(new Rect(size)); root.UpdateLayout();
+            }
+            halfButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            Check(((UniformGrid)window.FindName("CompactToolsGrid")).Columns == 3,
+                "Full-screen compact layout returns on toggle");
             Check(ReferenceEquals(originalPreview, window.FindName("PreviewCanvas")) && ReferenceEquals(originalScene, vm.SelectedScene), "Mode keeps existing preview and selected scene");
             Check(PresentationRenderer.Instance.State == originalState && AnnotationState.CurrentTool == originalTool, "Mode does not modify output or active tool");
             var options = (Expander)window.FindName("CompactAnnotationOptions");
@@ -450,6 +535,11 @@ internal static class Program
             Check(!window.IsPresentationMode && window.WindowStyle == WindowStyle.SingleBorderWindow, "Normal chrome restored");
             Check(((FrameworkElement)window.FindName("CompactPanel")).Visibility == Visibility.Collapsed, "Compact panel hidden on exit");
         }
+        window.SetPresentationMode(true, startHalfScreen: true);
+        Check(((UniformGrid)window.FindName("CompactToolsGrid")).Columns == 2
+            && ((MahApps.Metro.IconPacks.PackIconLucide)window.FindName("CompactSideIcon")).Kind == MahApps.Metro.IconPacks.PackIconLucideKind.ArrowLeft,
+            "Half-screen shortcut can enter presentation directly on the right");
+        window.SetPresentationMode(false);
         var palette = Descendants<AnnotationStyleControls>(root).First();
         var buttons = Descendants<Button>(palette).Where(b => b.CommandParameter is string s && s.StartsWith("#")).ToList();
         Check(buttons.Count == 9, "Nine circular color swatches");
@@ -515,6 +605,9 @@ internal static class Program
         Save(root, new Size(1100, 700), Path.Combine(output, "controls-light.png"));
         var scenePanel = (Border)window.FindName("NormalScenesPanel");
         Check(scenePanel.Background is SolidColorBrush surface && surface.Color == Colors.White, "Light theme updates existing panel");
+        var previewSurface = (Grid)((PreviewCanvas)window.FindName("PreviewCanvas")).Content;
+        Check(previewSurface.Background is SolidColorBrush previewBrush && previewBrush.Color == (Color)ColorConverter.ConvertFromString("#D7DCE6"),
+            "Light theme gives preview a light gray background");
         Check(((Grid)window.FindName("WorkspaceGrid")).ColumnDefinitions[1].ActualWidth >= 240, "Resizable panels preserve preview minimum");
         lightSettings.Theme = "Dark";
         AppearanceService.Apply();

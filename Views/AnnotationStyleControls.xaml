@@ -71,7 +71,7 @@
         </Style>
     </UserControl.Resources>
     <StackPanel>
-        <TextBlock Text="COR DA ANOTAÇÃO" Style="{StaticResource HeadingStyle}" Margin="0,0,0,4"/>
+        <TextBlock Text="COR DA ANOTAÇÃO" TextWrapping="Wrap" MaxWidth="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" Style="{StaticResource HeadingStyle}" Margin="0,0,0,4"/>
         <WrapPanel Margin="0,0,0,12">
             <Button Style="{StaticResource AnnotationSwatchStyle}" Background="#8B5CF6" ToolTip="Violeta"
                 Command="{Binding SelectAnnotationColorCommand}" CommandParameter="#8B5CF6" Tag="{Binding IsPurpleColorActive}"/>
@@ -92,7 +92,7 @@
             <Button Style="{StaticResource AnnotationSwatchStyle}" Background="#FFFFFF" ToolTip="Branco"
                 Command="{Binding SelectAnnotationColorCommand}" CommandParameter="#FFFFFF" Tag="{Binding IsWhiteColorActive}"/>
         </WrapPanel>
-        <TextBlock Text="ESPESSURA DO TRAÇO" Style="{StaticResource HeadingStyle}" Margin="0,0,0,4"/>
+        <TextBlock Text="ESPESSURA DO TRAÇO" TextWrapping="Wrap" MaxWidth="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" Style="{StaticResource HeadingStyle}" Margin="0,0,0,4"/>
         <Grid Margin="0,0,0,12">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <Slider x:Name="ThicknessSlider" Style="{StaticResource ThicknessSliderStyle}" Minimum="1" Maximum="14"

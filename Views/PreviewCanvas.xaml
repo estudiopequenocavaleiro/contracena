@@ -10,7 +10,7 @@
              Focusable="True"
              PreviewMouseMove="OnPreviewMouseMove"
              PreviewMouseUp="OnPreviewMouseUp">
-    <Grid x:Name="RootGrid" Background="#1A1A1A">
+    <Grid x:Name="RootGrid" Background="{DynamicResource PreviewBackgroundBrush}">
         <!-- Placeholder when no scene -->
         <TextBlock Text="Adicione fontes a cena para ver o preview"
                    HorizontalAlignment="Center"
