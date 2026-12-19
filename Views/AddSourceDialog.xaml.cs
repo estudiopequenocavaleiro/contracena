@@ -9,19 +9,22 @@ using PresentationApp.Infrastructure.Logging;
 namespace PresentationApp.Views;
 
 /// <summary>
-/// Dialog to add a new source to a scene (window, monitor, region, or image).
+/// Dialog to add a new source to a scene (window, monitor, or image).
 /// </summary>
 public partial class AddSourceDialog : Window
 {
     public SourceBase? Result { get; private set; }
 
-    private Rect _selectedRegion;
+
     private string _selectedImagePath = string.Empty;
 
     public AddSourceDialog()
     {
         LoggingService.Log("AddSourceDialog: Starting initialization");
         InitializeComponent();
+        var monitors = MonitorCatalog.GetMonitors();
+        lstMonitors.ItemsSource = monitors;
+        lstMonitors.SelectedItem = monitors.FirstOrDefault(m => m.IsPrimary) ?? monitors.FirstOrDefault();
         LoggingService.Log("AddSourceDialog: InitializeComponent done");
 
         // Load available windows - wrap entire block to prevent crash
@@ -52,36 +55,11 @@ public partial class AddSourceDialog : Window
 
     private void TypeChanged(object sender, RoutedEventArgs e)
     {
-        if (gridWindow == null || gridMonitor == null || gridRegion == null || gridImage == null) return;
+        if (gridWindow == null || gridMonitor == null || gridImage == null) return;
 
         gridWindow.Visibility = rbWindow.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         gridMonitor.Visibility = rbMonitor.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        gridRegion.Visibility = rbRegion.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         gridImage.Visibility = rbImage.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-    }
-
-    private void SelectRegionClick(object sender, RoutedEventArgs e)
-    {
-        // For MVP: ask user to type coordinates or use a simple input
-        // In a real implementation, we'd use a fullscreen overlay
-        var input = Microsoft.VisualBasic.Interaction.InputBox(
-            "Digite as coordenadas da região (X,Y,Largura,Altura):\nExemplo: 100,100,800,600",
-            "Selecionar Região",
-            "0,0,800,600");
-
-        if (!string.IsNullOrWhiteSpace(input))
-        {
-            var parts = input.Split(',');
-            if (parts.Length == 4 &&
-                int.TryParse(parts[0], out var x) &&
-                int.TryParse(parts[1], out var y) &&
-                int.TryParse(parts[2], out var w) &&
-                int.TryParse(parts[3], out var h))
-            {
-                _selectedRegion = new Rect(x, y, w, h);
-                txtRegion.Text = $"Região: {x},{y} - {w}x{h}";
-            }
-        }
     }
 
     private void SelectImageClick(object sender, RoutedEventArgs e)
@@ -110,7 +88,7 @@ public partial class AddSourceDialog : Window
         try
         {
             // Protect against null references
-            if (lstWindows == null || txtRegion == null || txtImage == null)
+            if (lstWindows == null || txtImage == null)
             {
                 MessageBox.Show("Erro interno: elementos da janela não foram inicializados.", "Erro",
                     MessageBoxButton.OK, MessageBoxImage.Error);
@@ -140,29 +118,19 @@ public partial class AddSourceDialog : Window
             }
             else if (rbMonitor.IsChecked == true)
             {
-                Result = new MonitorSource
+                if (lstMonitors.SelectedItem is not MonitorInfo monitor)
                 {
-                    Name = "Monitor Principal"
-                };
-                LoggingService.Log("Source added: Monitor");
-            }
-            else if (rbRegion.IsChecked == true)
-            {
-                if (_selectedRegion.Width > 0 && _selectedRegion.Height > 0)
-                {
-                    Result = new RegionSource
-                    {
-                        Name = $"Região {_selectedRegion.Width}x{_selectedRegion.Height}",
-                        Region = _selectedRegion
-                    };
-                    LoggingService.Log($"Source added: Region {_selectedRegion}");
-                }
-                else
-                {
-                    MessageBox.Show("Selecione uma região primeiro.", "Atenção",
-                        MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageBox.Show("Selecione um monitor primeiro.", "Atenção");
                     return;
                 }
+                Result = new MonitorSource
+                {
+                    Name = monitor.Label,
+                    DeviceName = monitor.DeviceName,
+                    MonitorIndex = lstMonitors.SelectedIndex,
+                    Bounds = new Rect(0, 0, monitor.Bounds.Width, monitor.Bounds.Height)
+                };
+                LoggingService.Log("Source added: Monitor");
             }
             else if (rbImage.IsChecked == true)
             {

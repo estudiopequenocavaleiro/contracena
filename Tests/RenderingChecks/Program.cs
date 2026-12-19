@@ -29,6 +29,35 @@ internal static class Program
         SettingsService.Initialize(new PresentationApp.Settings.AppSettings());
         var output = Path.GetFullPath(Path.Combine("TestResults", "RenderingChecks"));
         Directory.CreateDirectory(output);
+        if (Environment.GetCommandLineArgs().Contains("--auxiliary"))
+        {
+            NativeCaptureChecks.RunAuxiliary(output);
+            return;
+        }
+        if (Environment.GetCommandLineArgs().Contains("--photoshop"))
+        {
+            NativeCaptureChecks.ProbePhotoshop(output);
+            return;
+        }
+        if (Environment.GetCommandLineArgs().Contains("--monitors"))
+        {
+            var monitors = PresentationApp.Capture.MonitorCatalog.GetMonitors();
+            Check(monitors.Count > 0, "At least one physical monitor is available");
+            foreach (var monitor in monitors)
+            {
+                var source = new MonitorSource { DeviceName = monitor.DeviceName };
+                var frame = source.CaptureAsync().GetAwaiter().GetResult();
+                Check(frame != null && frame.PixelWidth == monitor.Bounds.Width && frame.PixelHeight == monitor.Bounds.Height,
+                    "Capture dimensions match the selected physical monitor");
+                Check(source.LastCaptureBounds == monitor.Bounds, "Cursor uses the same physical capture bounds");
+                Console.WriteLine($"Monitor verified: {monitor.Label}; bounds={monitor.Bounds}");
+            }
+            Check(PresentationApp.Capture.MonitorCatalog.Resolve("")?.IsPrimary == true, "Legacy source selects primary monitor");
+            Check(new MonitorSource { DeviceName = "missing-display" }.CaptureAsync().GetAwaiter().GetResult() == null,
+                "Disconnected monitor does not expose a different screen");
+            Console.WriteLine($"PASS: {_checks} monitor capture checks.");
+            return;
+        }
         if (Environment.GetCommandLineArgs().Contains("--native"))
         {
             NativeCaptureChecks.Run(output);

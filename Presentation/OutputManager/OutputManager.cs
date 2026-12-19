@@ -216,7 +216,7 @@ public class OutputManager
 
         var visibleSources = scene.Sources.Where(s => s.IsVisible).ToList();
         return visibleSources.Count > 0
-            && visibleSources.All(s => s is WindowSource ws && ws.WindowHandle != IntPtr.Zero);
+            && visibleSources.All(s => s is WindowSource ws && ws.WindowHandle != IntPtr.Zero && !ws.HasCapturedAuxiliaryWindows);
     }
 
     private static bool HasActiveVisualOverlay()
