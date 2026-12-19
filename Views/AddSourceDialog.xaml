@@ -32,9 +32,7 @@
                          Foreground="{DynamicResource TextPrimaryBrush}"
                          Margin="0,0,16,0"
                          Checked="TypeChanged"/>
-            <RadioButton x:Name="rbRegion" Content="Região"
-                         Foreground="{DynamicResource TextPrimaryBrush}"
-                         Checked="TypeChanged"/>
+
             <RadioButton x:Name="rbImage" Content="Imagem"
                          Foreground="{DynamicResource TextPrimaryBrush}"
                          Checked="TypeChanged"/>
@@ -74,27 +72,14 @@
                 </ListBox>
             </Grid>
 
-            <!-- Monitor info -->
+            <!-- Physical displays -->
             <StackPanel x:Name="gridMonitor" Visibility="Collapsed">
-                <TextBlock Text="Captura o monitor inteiro"
-                           Foreground="{DynamicResource TextSecondaryBrush}"
-                           TextWrapping="Wrap"/>
-            </StackPanel>
-
-            <!-- Region info -->
-            <StackPanel x:Name="gridRegion" Visibility="Collapsed">
-                <TextBlock Text="Captura uma região específica da tela"
+                <TextBlock Text="Selecione o monitor que deseja transmitir"
                            Foreground="{DynamicResource TextSecondaryBrush}"
                            TextWrapping="Wrap" Margin="0,0,0,12"/>
-                <Button x:Name="btnSelectRegion"
-                        Content="Selecionar Região"
-                        Style="{StaticResource PrimaryButtonStyle}"
-                        Click="SelectRegionClick"
-                        HorizontalAlignment="Left"/>
-                <TextBlock x:Name="txtRegion"
-                           Text="Nenhuma região selecionada"
-                           Foreground="{DynamicResource TextSecondaryBrush}"
-                           Margin="0,8,0,0"/>
+                <ListBox x:Name="lstMonitors" DisplayMemberPath="Label"
+                         Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource TextPrimaryBrush}"
+                         BorderBrush="{StaticResource BorderBrush}" MinHeight="100"/>
             </StackPanel>
 
             <!-- Image -->

@@ -26,7 +26,7 @@ public sealed class HelpWindow : Window
         ["Cenas"] = ("Prepare fontes e troque o conteúdo apresentado.", new[]
         {
             new HelpItem("Plus", "Criar cena", "Adiciona uma cena vazia para organizar outro momento da aula.", "#A78BFA"),
-            new HelpItem("Monitor", "Adicionar fonte", "Inclui uma janela, monitor ou região na cena selecionada.", "#60A5FA"),
+            new HelpItem("Monitor", "Adicionar fonte", "Inclui uma janela, um monitor escolhido ou uma imagem na cena selecionada.", "#60A5FA"),
             new HelpItem("Trash2", "Excluir cena", "Remove a cena selecionada. A última cena é preservada.", "#F87171"),
             new HelpItem("Layers", "Reorganizar", "Arraste uma cena pelo cartão e solte na posição indicada.", "#34D399"),
             new HelpItem("Clapperboard", "Transição", "Escolha corte, fade, zoom ou slide. O efeito aparece na transmissão.", "#FB923C"),

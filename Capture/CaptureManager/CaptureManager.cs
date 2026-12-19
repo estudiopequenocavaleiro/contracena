@@ -329,6 +329,18 @@ public class CaptureManager
         }
     }
 
+    public static Rect GetCaptureBounds(IntPtr hWnd)
+    {
+        var previous = SetThreadDpiAwarenessContext(new IntPtr(-3));
+        try
+        {
+            if (!GetWindowRect(hWnd, out var rect) || rect.Right <= rect.Left || rect.Bottom <= rect.Top) return Rect.Empty;
+            var crop = GetVisibleCaptureRegion(hWnd, rect);
+            return new Rect(rect.Left + crop.X, rect.Top + crop.Y, crop.Width, crop.Height);
+        }
+        finally { if (previous != IntPtr.Zero) SetThreadDpiAwarenessContext(previous); }
+    }
+
     private static Int32Rect GetVisibleCaptureRegion(IntPtr hWnd, RECT windowRect)
     {
         int width = windowRect.Right - windowRect.Left;

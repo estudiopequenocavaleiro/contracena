@@ -97,16 +97,16 @@ public static class CursorHighlightState
         if (source is WindowSource window)
         {
             // Do not point through another app covering the captured window.
-            if (sample.Window != GetAncestor(window.WindowHandle, 2) || IsIconic(window.WindowHandle)) return frame;
+            bool overSource = sample.Window == GetAncestor(window.WindowHandle, 2)
+                || (window.CapturesAuxiliaryWindows && PresentationApp.Capture.AuxiliaryWindowCapture.IsOwnedBy(sample.Window, window.WindowHandle));
+            if (!overSource || IsIconic(window.WindowHandle)) return frame;
             if (DwmGetWindowAttribute(window.WindowHandle, 9, out var rect, Marshal.SizeOf<NativeRect>()) != 0)
                 return frame;
             bounds = new Rect(rect.Left, rect.Top, Math.Max(0, rect.Right - rect.Left), Math.Max(0, rect.Bottom - rect.Top));
         }
-        else if (source is MonitorSource)
+        else if (source is MonitorSource monitor)
         {
-            // Match MonitorSource's existing virtual-desktop capture, not the monitor label.
-            bounds = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
-                SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
+            bounds = monitor.LastCaptureBounds;
         }
         else if (source is RegionSource region) bounds = region.Region;
         else return frame;

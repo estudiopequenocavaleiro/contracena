@@ -22,6 +22,13 @@ dotnet run --project Tests/RenderingChecks/RenderingChecks.csproj -- --native
 
 Native checks cover normal, maximized and borderless windows at all capture
 qualities, and verify that capture restores the caller's DPI context.
+
+Use `--auxiliary` to verify owned-popup composition, exclusion of unrelated windows,
+stable source dimensions at three capture scales, and removal when the popup closes.
+Use `--photoshop` with Photoshop and its brush menu open to save the base and
+composed captures for visual comparison. This diagnostic does not move the mouse.
+Auxiliary capture is enabled automatically for Photoshop sources. Popups are clipped
+to the source window's bounds so opening a menu cannot change source geometry.
 Real application output and mixed-DPI monitors still need a manual comparison:
 
 1. Capture a window with visible edges or a numbered grid.

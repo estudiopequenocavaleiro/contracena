@@ -11,6 +11,9 @@ public class WindowSource : SourceBase
     public IntPtr WindowHandle { get; set; }
     public string ProcessName { get; set; } = string.Empty;
     public string WindowTitle { get; set; } = string.Empty;
+    public bool CapturesAuxiliaryWindows => string.Equals(ProcessName, "Photoshop", StringComparison.OrdinalIgnoreCase);
+    private volatile bool _hasCapturedAuxiliaryWindows;
+    public bool HasCapturedAuxiliaryWindows => _hasCapturedAuxiliaryWindows;
 
     /// <summary>
     /// Escala de captura (1.0 = resolucao original, 0.5 = metade).
@@ -29,6 +32,15 @@ public class WindowSource : SourceBase
         // Delegate to CaptureManager which uses PrintWindow API
         // (avoids feedback loop when PresentationApp window is on top)
         return await Task.Run(() =>
-            PresentationApp.Capture.CaptureManager.Instance.CaptureWindow(WindowHandle, CaptureScale));
+        {
+            if (!CapturesAuxiliaryWindows)
+            {
+                _hasCapturedAuxiliaryWindows = false;
+                return PresentationApp.Capture.CaptureManager.Instance.CaptureWindow(WindowHandle, CaptureScale);
+            }
+            var frame = PresentationApp.Capture.AuxiliaryWindowCapture.Capture(WindowHandle, CaptureScale, out var includesAuxiliary);
+            _hasCapturedAuxiliaryWindows = includesAuxiliary;
+            return frame;
+        });
     }
 }
